@@ -46,21 +46,27 @@ const categoryIcons = {
   gamepad: Gamepad2,
   'gamepad-2': Gamepad2,
   hiburan: Gamepad2,
+  entertainment: Gamepad2,
   heart: Heart,
   kesehatan: Heart,
+  health: Heart,
   utensils: Utensils,
   makanan: Utensils,
   food: Utensils,
   receipt: Receipt,
   tagihan: Receipt,
+  bills: Receipt,
   car: Car,
   transportasi: Car,
+  transportation: Car,
   package: Package,
   box: Package,
   wallet: Wallet,
   keuangan: Wallet,
+  finance: Wallet,
   briefcase: Briefcase,
   pekerjaan: Briefcase,
+  work: Briefcase,
   gaji: Briefcase,
   graduation: GraduationCap,
   education: GraduationCap,
@@ -77,6 +83,7 @@ const categoryIcons = {
   musik: Music,
   smartphone: Smartphone,
   teknologi: Smartphone,
+  technology: Smartphone,
   book: BookOpen,
   buku: BookOpen,
   investment: CircleDollarSign,
@@ -90,6 +97,109 @@ const getCategoryIcon = (iconName) => {
     .replace(/[_]+/g, '-')
 
   return categoryIcons[normalizedName] || Package
+}
+
+// Terjemahan nama kategori tanpa mengubah database
+const categoryTranslations = {
+  belanja: 'Shopping',
+  shopping: 'Belanja',
+  hiburan: 'Entertainment',
+  entertainment: 'Hiburan',
+  kesehatan: 'Health',
+  health: 'Kesehatan',
+  makanan: 'Food',
+  food: 'Makanan',
+  tagihan: 'Bills',
+  bills: 'Tagihan',
+  transportasi: 'Transportation',
+  transportation: 'Transportasi',
+  keuangan: 'Finance',
+  finance: 'Keuangan',
+  pekerjaan: 'Work',
+  work: 'Pekerjaan',
+  gaji: 'Salary',
+  salary: 'Gaji',
+  pendidikan: 'Education',
+  education: 'Pendidikan',
+  kopi: 'Coffee',
+  coffee: 'Kopi',
+  hadiah: 'Gift',
+  gift: 'Hadiah',
+  perjalanan: 'Travel',
+  travel: 'Perjalanan',
+  rumah: 'Home',
+  home: 'Rumah',
+  musik: 'Music',
+  music: 'Musik',
+  teknologi: 'Technology',
+  technology: 'Teknologi',
+  buku: 'Books',
+  books: 'Buku',
+  investasi: 'Investment',
+  investment: 'Investasi',
+  lainnya: 'Other',
+  other: 'Lainnya',
+}
+
+const getDisplayCategoryName = (name, isEnglish) => {
+  const originalName = String(name || '')
+  const normalizedName = originalName.trim().toLowerCase()
+
+  const translatedName = categoryTranslations[normalizedName]
+
+  if (!translatedName) return originalName
+
+  if (isEnglish) {
+    // Jika nama asli Indonesia, tampilkan bahasa Inggris
+    const englishNames = {
+      belanja: 'Shopping',
+      hiburan: 'Entertainment',
+      kesehatan: 'Health',
+      makanan: 'Food',
+      tagihan: 'Bills',
+      transportasi: 'Transportation',
+      keuangan: 'Finance',
+      pekerjaan: 'Work',
+      gaji: 'Salary',
+      pendidikan: 'Education',
+      kopi: 'Coffee',
+      hadiah: 'Gift',
+      perjalanan: 'Travel',
+      rumah: 'Home',
+      musik: 'Music',
+      teknologi: 'Technology',
+      buku: 'Books',
+      investasi: 'Investment',
+      lainnya: 'Other',
+    }
+
+    return englishNames[normalizedName] || originalName
+  }
+
+  // Jika nama asli Inggris, tampilkan bahasa Indonesia
+  const indonesianNames = {
+    shopping: 'Belanja',
+    entertainment: 'Hiburan',
+    health: 'Kesehatan',
+    food: 'Makanan',
+    bills: 'Tagihan',
+    transportation: 'Transportasi',
+    finance: 'Keuangan',
+    work: 'Pekerjaan',
+    salary: 'Gaji',
+    education: 'Pendidikan',
+    coffee: 'Kopi',
+    gift: 'Hadiah',
+    travel: 'Perjalanan',
+    home: 'Rumah',
+    music: 'Musik',
+    technology: 'Teknologi',
+    books: 'Buku',
+    investment: 'Investasi',
+    other: 'Lainnya',
+  }
+
+  return indonesianNames[normalizedName] || originalName
 }
 
 const Categories = () => {
@@ -501,7 +611,7 @@ const Categories = () => {
 
                     <div className="min-w-0">
                       <p className="break-words text-sm font-semibold text-slate-800">
-                        {category.name}
+                        {getDisplayCategoryName(category.name, isEnglish)}
                       </p>
 
                       <p className="mt-1 text-xs text-slate-400">
