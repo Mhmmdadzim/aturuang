@@ -1,10 +1,11 @@
 
 import { Wallet, TrendingUp, TrendingDown } from 'lucide-react'
+import { useLanguage } from '../../context/LanguageContext'
 
-const formatRupiah = (value) =>
+const formatCurrency = (value, currency = 'IDR') =>
   new Intl.NumberFormat('id-ID', {
     style: 'currency',
-    currency: 'IDR',
+    currency,
     maximumFractionDigits: 0,
   }).format(Number(value) || 0)
 
@@ -13,6 +14,11 @@ const BalanceCard = ({
   income = 0,
   expense = 0,
 }) => {
+  const { language } = useLanguage()
+  const isEnglish = language === 'EN'
+
+  const currency = localStorage.getItem('aturuang-currency') || 'IDR'
+
   return (
     <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-6 text-white shadow-xl shadow-blue-200">
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
@@ -22,10 +28,11 @@ const BalanceCard = ({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-blue-100">
-              Total Saldo
+              {isEnglish ? 'Total Balance' : 'Total Saldo'}
             </p>
+
             <p className="mt-3 text-3xl font-extrabold sm:text-4xl">
-              {formatRupiah(balance)}
+              {formatCurrency(balance, currency)}
             </p>
           </div>
 
@@ -39,10 +46,14 @@ const BalanceCard = ({
             <div className="rounded-xl bg-green-400/20 p-2">
               <TrendingUp size={19} className="text-green-200" />
             </div>
+
             <div>
-              <p className="text-xs text-blue-100">Pemasukan</p>
+              <p className="text-xs text-blue-100">
+                {isEnglish ? 'Income' : 'Pemasukan'}
+              </p>
+
               <p className="mt-1 text-sm font-bold">
-                {formatRupiah(income)}
+                {formatCurrency(income, currency)}
               </p>
             </div>
           </div>
@@ -51,10 +62,14 @@ const BalanceCard = ({
             <div className="rounded-xl bg-red-400/20 p-2">
               <TrendingDown size={19} className="text-red-200" />
             </div>
+
             <div>
-              <p className="text-xs text-blue-100">Pengeluaran</p>
+              <p className="text-xs text-blue-100">
+                {isEnglish ? 'Expenses' : 'Pengeluaran'}
+              </p>
+
               <p className="mt-1 text-sm font-bold">
-                {formatRupiah(expense)}
+                {formatCurrency(expense, currency)}
               </p>
             </div>
           </div>

@@ -23,41 +23,68 @@ const Sidebar = ({ isOpen = false, onClose }) => {
 
   const isEnglish = language === 'EN'
 
+  const text = {
+    dashboard: isEnglish ? 'Dashboard' : 'Dashboard',
+    transactions: isEnglish ? 'Transactions' : 'Transaksi',
+    budgets: isEnglish ? 'Budgets' : 'Anggaran',
+    categories: isEnglish ? 'Categories' : 'Kategori',
+    savings: isEnglish ? 'Savings Goals' : 'Target Tabungan',
+    reports: isEnglish ? 'Reports' : 'Laporan',
+    mainMenu: isEnglish ? 'Main Menu' : 'Menu Utama',
+    preferences: isEnglish ? 'Preferences' : 'Preferensi',
+    settings: isEnglish ? 'Settings' : 'Pengaturan',
+    logout: isEnglish ? 'Logout' : 'Keluar Akun',
+    close: isEnglish ? 'Close navigation' : 'Tutup navigasi',
+    logoutConfirm: isEnglish
+      ? 'Are you sure you want to log out?'
+      : 'Yakin ingin keluar dari akun?',
+    logoutError: isEnglish
+      ? 'Failed to log out.'
+      : 'Gagal keluar dari akun.',
+    description: isEnglish
+      ? 'Manage your finances more easily and effectively.'
+      : 'Kelola keuanganmu dengan lebih mudah dan terencana.',
+  }
+
   const menuItems = [
-    { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     {
-      label: isEnglish ? 'Transactions' : 'Transaksi',
+      label: text.dashboard,
+      path: '/dashboard',
+      icon: LayoutDashboard,
+    },
+    {
+      label: text.transactions,
       path: '/transactions',
       icon: ArrowLeftRight,
     },
     {
-      label: isEnglish ? 'Budgets' : 'Anggaran',
+      label: text.budgets,
       path: '/budgets',
       icon: PiggyBank,
     },
     {
-      label: isEnglish ? 'Categories' : 'Kategori',
+      label: text.categories,
       path: '/categories',
       icon: Tags,
     },
     {
-      label: isEnglish ? 'Savings Goals' : 'Target Tabungan',
+      label: text.savings,
       path: '/savings',
       icon: Target,
     },
     {
-      label: isEnglish ? 'Reports' : 'Laporan',
+      label: text.reports,
       path: '/reports',
       icon: ChartNoAxesCombined,
     },
   ]
 
+  const closeSidebar = () => {
+    onClose?.()
+  }
+
   const handleLogout = async () => {
-    const confirmed = window.confirm(
-      isEnglish
-        ? 'Are you sure you want to log out?'
-        : 'Yakin ingin keluar dari akun?'
-    )
+    const confirmed = window.confirm(text.logoutConfirm)
 
     if (!confirmed) return
 
@@ -66,20 +93,23 @@ const Sidebar = ({ isOpen = false, onClose }) => {
       navigate('/login', { replace: true })
     } catch (error) {
       console.error(error)
-      window.alert(error.message || 'Gagal keluar dari akun.')
+      window.alert(error.message || text.logoutError)
     }
   }
 
-  const closeSidebar = () => {
-    onClose?.()
-  }
+  const navLinkClass = ({ isActive }) =>
+    `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${
+      isActive
+        ? 'bg-blue-600 text-white shadow-lg shadow-blue-200'
+        : 'text-slate-500 hover:bg-blue-50 hover:text-blue-600'
+    }`
 
   return (
     <>
       {isOpen && (
         <button
           type="button"
-          aria-label="Tutup navigasi"
+          aria-label={text.close}
           onClick={closeSidebar}
           className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
         />
@@ -111,7 +141,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
             type="button"
             onClick={closeSidebar}
             className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 lg:hidden"
-            aria-label="Tutup sidebar"
+            aria-label={text.close}
           >
             <X size={20} />
           </button>
@@ -119,7 +149,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
 
         <div className="flex-1 overflow-y-auto px-4 py-6">
           <p className="mb-4 px-3 text-[11px] font-bold uppercase tracking-[0.15em] text-slate-400">
-            {isEnglish ? 'Main Menu' : 'Menu Utama'}
+            {text.mainMenu}
           </p>
 
           <nav className="space-y-1.5">
@@ -131,13 +161,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
                   key={item.path}
                   to={item.path}
                   onClick={closeSidebar}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${
-                      isActive
-                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-200'
-                        : 'text-slate-500 hover:bg-blue-50 hover:text-blue-600'
-                    }`
-                  }
+                  className={navLinkClass}
                 >
                   <Icon size={19} />
                   <span>{item.label}</span>
@@ -148,23 +172,17 @@ const Sidebar = ({ isOpen = false, onClose }) => {
 
           <div className="mb-4 mt-9">
             <p className="px-3 text-[11px] font-bold uppercase tracking-[0.15em] text-slate-400">
-              {isEnglish ? 'Preferences' : 'Preferensi'}
+              {text.preferences}
             </p>
           </div>
 
           <NavLink
             to="/settings"
             onClick={closeSidebar}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${
-                isActive
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-200'
-                  : 'text-slate-500 hover:bg-blue-50 hover:text-blue-600'
-              }`
-            }
+            className={navLinkClass}
           >
             <Settings size={19} />
-            {isEnglish ? 'Settings' : 'Pengaturan'}
+            {text.settings}
           </NavLink>
         </div>
 
@@ -176,9 +194,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
             </div>
 
             <p className="mt-2 text-xs leading-5 text-blue-600">
-              {isEnglish
-                ? 'Manage your finances more easily and effectively.'
-                : 'Kelola keuanganmu dengan lebih mudah dan terencana.'}
+              {text.description}
             </p>
           </div>
 
@@ -188,7 +204,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
             className="mt-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-500 transition hover:bg-red-50"
           >
             <LogOut size={19} />
-            {isEnglish ? 'Logout' : 'Keluar Akun'}
+            {text.logout}
           </button>
 
           <p className="mt-3 text-center text-[10px] text-slate-400">

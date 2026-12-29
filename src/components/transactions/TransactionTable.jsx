@@ -9,12 +9,7 @@ import {
   Receipt,
 } from 'lucide-react'
 
-const formatRupiah = (value) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0)
+import { useLanguage } from '../../context/LanguageContext'
 
 const TransactionTable = ({
   transactions = [],
@@ -23,8 +18,46 @@ const TransactionTable = ({
   onDelete,
   loading = false,
 }) => {
+  const { language } = useLanguage()
+
+  const isEnglish = language === 'EN'
+  const locale = isEnglish ? 'en-US' : 'id-ID'
+
+  const currency =
+    localStorage.getItem('aturuang-currency') || 'IDR'
+
   const [search, setSearch] = useState('')
   const [filterType, setFilterType] = useState('all')
+
+  const text = {
+    title: isEnglish ? 'Transaction History' : 'Riwayat Transaksi',
+    found: isEnglish ? 'transactions found' : 'transaksi ditemukan',
+    search: isEnglish ? 'Search transactions...' : 'Cari transaksi...',
+    all: isEnglish ? 'All Transactions' : 'Semua Transaksi',
+    income: isEnglish ? 'Income' : 'Pemasukan',
+    expense: isEnglish ? 'Expense' : 'Pengeluaran',
+    transaction: isEnglish ? 'Transaction' : 'Transaksi',
+    category: isEnglish ? 'Category' : 'Kategori',
+    date: isEnglish ? 'Date' : 'Tanggal',
+    type: isEnglish ? 'Type' : 'Jenis',
+    amount: isEnglish ? 'Amount' : 'Nominal',
+    action: isEnglish ? 'Actions' : 'Aksi',
+    loading: isEnglish ? 'Loading transactions...' : 'Memuat transaksi...',
+    empty: isEnglish ? 'No transactions found' : 'Tidak ada transaksi',
+    emptyDescription: isEnglish
+      ? 'Try changing your search keyword or transaction filter.'
+      : 'Coba ubah kata pencarian atau filter transaksi.',
+    noCategory: isEnglish ? 'No category' : 'Tanpa kategori',
+    edit: isEnglish ? 'Edit transaction' : 'Edit transaksi',
+    delete: isEnglish ? 'Delete transaction' : 'Hapus transaksi',
+  }
+
+  const formatCurrency = (value) =>
+    new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(Number(value) || 0)
 
   const categoryMap = useMemo(
     () =>
@@ -55,25 +88,27 @@ const TransactionTable = ({
   const formatDate = (date) => {
     if (!date) return '-'
 
-    return new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    })
+    return new Date(`${date}T00:00:00`).toLocaleDateString(
+      locale,
+      {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }
+    )
   }
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-
       {/* HEADER */}
       <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 lg:flex-row lg:items-center">
         <div>
           <h2 className="font-bold text-slate-800">
-            Riwayat Transaksi
+            {text.title}
           </h2>
 
           <p className="mt-1 text-xs text-slate-400">
-            {filteredTransactions.length} transaksi ditemukan
+            {filteredTransactions.length} {text.found}
           </p>
         </div>
 
@@ -85,7 +120,8 @@ const TransactionTable = ({
               type="text"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari transaksi..."
+              placeholder={text.search}
+              aria-label={text.search}
               className="w-full py-2.5 text-sm outline-none sm:w-48"
             />
           </div>
@@ -93,11 +129,12 @@ const TransactionTable = ({
           <select
             value={filterType}
             onChange={(event) => setFilterType(event.target.value)}
+            aria-label={text.type}
             className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
           >
-            <option value="all">Semua Transaksi</option>
-            <option value="income">Pemasukan</option>
-            <option value="expense">Pengeluaran</option>
+            <option value="all">{text.all}</option>
+            <option value="income">{text.income}</option>
+            <option value="expense">{text.expense}</option>
           </select>
         </div>
       </div>
@@ -105,7 +142,7 @@ const TransactionTable = ({
       {/* TABLE */}
       {loading ? (
         <div className="p-12 text-center text-sm text-slate-400">
-          Memuat transaksi...
+          {text.loading}
         </div>
       ) : filteredTransactions.length === 0 ? (
         <div className="p-12 text-center">
@@ -115,11 +152,11 @@ const TransactionTable = ({
           />
 
           <p className="font-semibold text-slate-600">
-            Tidak ada transaksi
+            {text.empty}
           </p>
 
           <p className="mt-1 text-sm text-slate-400">
-            Coba ubah kata pencarian atau filter transaksi.
+            {text.emptyDescription}
           </p>
         </div>
       ) : (
@@ -127,12 +164,12 @@ const TransactionTable = ({
           <table className="w-full min-w-[750px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th className="px-5 py-4">Transaksi</th>
-                <th className="px-5 py-4">Kategori</th>
-                <th className="px-5 py-4">Tanggal</th>
-                <th className="px-5 py-4">Jenis</th>
-                <th className="px-5 py-4 text-right">Nominal</th>
-                <th className="px-5 py-4 text-center">Aksi</th>
+                <th className="px-5 py-4">{text.transaction}</th>
+                <th className="px-5 py-4">{text.category}</th>
+                <th className="px-5 py-4">{text.date}</th>
+                <th className="px-5 py-4">{text.type}</th>
+                <th className="px-5 py-4 text-right">{text.amount}</th>
+                <th className="px-5 py-4 text-center">{text.action}</th>
               </tr>
             </thead>
 
@@ -179,7 +216,7 @@ const TransactionTable = ({
                     <td className="px-5 py-4 text-slate-600">
                       {category
                         ? `${category.icon || ''} ${category.name}`
-                        : 'Tanpa kategori'}
+                        : text.noCategory}
                     </td>
 
                     <td className="whitespace-nowrap px-5 py-4 text-slate-500">
@@ -194,7 +231,7 @@ const TransactionTable = ({
                             : 'bg-red-50 text-red-700'
                         }`}
                       >
-                        {isIncome ? 'Pemasukan' : 'Pengeluaran'}
+                        {isIncome ? text.income : text.expense}
                       </span>
                     </td>
 
@@ -204,7 +241,7 @@ const TransactionTable = ({
                       }`}
                     >
                       {isIncome ? '+' : '-'}
-                      {formatRupiah(transaction.amount)}
+                      {formatCurrency(transaction.amount)}
                     </td>
 
                     <td className="px-5 py-4">
@@ -212,7 +249,8 @@ const TransactionTable = ({
                         <button
                           type="button"
                           onClick={() => onEdit?.(transaction)}
-                          title="Edit transaksi"
+                          title={text.edit}
+                          aria-label={text.edit}
                           className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
                         >
                           <Pencil size={17} />
@@ -221,7 +259,8 @@ const TransactionTable = ({
                         <button
                           type="button"
                           onClick={() => onDelete?.(transaction.id)}
-                          title="Hapus transaksi"
+                          title={text.delete}
+                          aria-label={text.delete}
                           className="rounded-lg p-2 text-red-500 hover:bg-red-50"
                         >
                           <Trash2 size={17} />

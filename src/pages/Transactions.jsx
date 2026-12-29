@@ -8,20 +8,67 @@ import {
 } from 'lucide-react'
 
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 import { supabase } from '../services/supabase'
 
 import TransactionForm from '../components/transactions/TransactionForm'
 import TransactionTable from '../components/transactions/TransactionTable'
 
-const formatRupiah = (value) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0)
-
 const Transactions = () => {
   const { user } = useAuth()
+  const { language } = useLanguage()
+
+  const isEnglish = language === 'EN'
+  const locale = isEnglish ? 'en-US' : 'id-ID'
+
+  const currency =
+    localStorage.getItem('aturuang-currency') || 'IDR'
+
+  const text = {
+    title: isEnglish ? 'Transactions' : 'Transaksi',
+    description: isEnglish
+      ? 'Manage all your income and expenses.'
+      : 'Kelola seluruh pemasukan dan pengeluaranmu.',
+    addTransaction: isEnglish
+      ? 'Add Transaction'
+      : 'Tambah Transaksi',
+    totalIncome: isEnglish ? 'Total Income' : 'Total Pemasukan',
+    totalExpense: isEnglish ? 'Total Expenses' : 'Total Pengeluaran',
+    loginRequired: isEnglish
+      ? 'Please log in first.'
+      : 'Silakan login terlebih dahulu.',
+    categoryRequired: isEnglish
+      ? 'Category name is required.'
+      : 'Nama kategori wajib diisi.',
+    invalidCategory: isEnglish
+      ? 'Invalid category type.'
+      : 'Jenis kategori tidak valid.',
+    categoryExists: isEnglish
+      ? 'This category already exists.'
+      : 'Kategori tersebut sudah tersedia.',
+    fetchError: isEnglish
+      ? 'Failed to fetch transaction data.'
+      : 'Gagal mengambil data transaksi.',
+    saveError: isEnglish
+      ? 'Failed to save transaction.'
+      : 'Gagal menyimpan transaksi.',
+    deleteError: isEnglish
+      ? 'Failed to delete transaction.'
+      : 'Gagal menghapus transaksi.',
+    updateSuccess: isEnglish
+      ? 'Transaction updated successfully.'
+      : 'Transaksi berhasil diperbarui.',
+    addSuccess: isEnglish
+      ? 'Transaction added successfully.'
+      : 'Transaksi berhasil ditambahkan.',
+    deleteSuccess: isEnglish
+      ? 'Transaction deleted successfully.'
+      : 'Transaksi berhasil dihapus.',
+    deleteConfirm: isEnglish
+      ? 'Are you sure you want to delete this transaction?'
+      : 'Apakah kamu yakin ingin menghapus transaksi ini?',
+    closeForm: isEnglish ? 'Close form' : 'Tutup formulir',
+  }
 
   const [transactions, setTransactions] = useState([])
   const [categories, setCategories] = useState([])
@@ -34,6 +81,13 @@ const Transactions = () => {
 
   const [showModal, setShowModal] = useState(false)
   const [editingTransaction, setEditingTransaction] = useState(null)
+
+  const formatCurrency = (value) =>
+    new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(Number(value) || 0)
 
   // AMBIL DATA TRANSAKSI DAN KATEGORI
   const fetchData = useCallback(async () => {
@@ -74,7 +128,7 @@ const Transactions = () => {
       setCategories(categoryResult.data || [])
     } catch (err) {
       console.error('Gagal mengambil data:', err)
-      setError(err.message || 'Gagal mengambil data transaksi.')
+      setError(err.message || text.fetchError)
     } finally {
       setLoading(false)
     }
@@ -103,36 +157,35 @@ const Transactions = () => {
   // TAMBAH KATEGORI BARU
   const handleAddCategory = async ({ name, type }) => {
     if (!user?.id) {
-      throw new Error('Silakan login terlebih dahulu.')
+      throw new Error(text.loginRequired)
     }
 
     const categoryName = name.trim()
 
     if (!categoryName) {
-      throw new Error('Nama kategori wajib diisi.')
+      throw new Error(text.categoryRequired)
     }
 
     if (!['income', 'expense'].includes(type)) {
-      throw new Error('Jenis kategori tidak valid.')
+      throw new Error(text.invalidCategory)
     }
 
-    // Cek kategori duplikat milik pengguna
-    const { data: existingCategory, error: checkError } = await supabase
-      .from('categories')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('type', type)
-      .ilike('name', categoryName)
-      .limit(1)
-      .maybeSingle()
+    const { data: existingCategory, error: checkError } =
+      await supabase
+        .from('categories')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('type', type)
+        .ilike('name', categoryName)
+        .limit(1)
+        .maybeSingle()
 
     if (checkError) throw checkError
 
     if (existingCategory) {
-      throw new Error('Kategori tersebut sudah tersedia.')
+      throw new Error(text.categoryExists)
     }
 
-    // Simpan kategori ke Supabase
     const { data, error } = await supabase
       .from('categories')
       .insert({
@@ -145,7 +198,6 @@ const Transactions = () => {
 
     if (error) throw error
 
-    // Perbarui dropdown tanpa refresh halaman
     setCategories((current) =>
       [...current, data].sort((a, b) =>
         a.name.localeCompare(b.name)
@@ -197,14 +249,14 @@ const Transactions = () => {
 
       setSuccess(
         editingTransaction
-          ? 'Transaksi berhasil diperbarui.'
-          : 'Transaksi berhasil ditambahkan.'
+          ? text.updateSuccess
+          : text.addSuccess
       )
 
       await fetchData()
     } catch (err) {
       console.error('Gagal menyimpan transaksi:', err)
-      setError(err.message || 'Gagal menyimpan transaksi.')
+      setError(err.message || text.saveError)
     } finally {
       setSaving(false)
     }
@@ -212,9 +264,7 @@ const Transactions = () => {
 
   // HAPUS TRANSAKSI
   const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      'Apakah kamu yakin ingin menghapus transaksi ini?'
-    )
+    const confirmed = window.confirm(text.deleteConfirm)
 
     if (!confirmed || !user?.id) return
 
@@ -230,12 +280,12 @@ const Transactions = () => {
 
       if (error) throw error
 
-      setSuccess('Transaksi berhasil dihapus.')
+      setSuccess(text.deleteSuccess)
 
       await fetchData()
     } catch (err) {
       console.error('Gagal menghapus transaksi:', err)
-      setError(err.message || 'Gagal menghapus transaksi.')
+      setError(err.message || text.deleteError)
     }
   }
 
@@ -250,16 +300,15 @@ const Transactions = () => {
 
   return (
     <div className="space-y-6">
-
       {/* HEADER */}
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Transaksi
+            {text.title}
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Kelola seluruh pemasukan dan pengeluaranmu.
+            {text.description}
           </p>
         </div>
 
@@ -269,7 +318,7 @@ const Transactions = () => {
           className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-200 hover:bg-blue-700"
         >
           <Plus size={18} />
-          Tambah Transaksi
+          {text.addTransaction}
         </button>
       </section>
 
@@ -288,7 +337,6 @@ const Transactions = () => {
 
       {/* SUMMARY */}
       <section className="grid gap-4 sm:grid-cols-2">
-
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-green-50 p-3 text-green-600">
@@ -297,11 +345,11 @@ const Transactions = () => {
 
             <div>
               <p className="text-sm text-slate-500">
-                Total Pemasukan
+                {text.totalIncome}
               </p>
 
               <h2 className="mt-1 text-xl font-bold text-green-600">
-                {formatRupiah(totalIncome)}
+                {formatCurrency(totalIncome)}
               </h2>
             </div>
           </div>
@@ -315,16 +363,15 @@ const Transactions = () => {
 
             <div>
               <p className="text-sm text-slate-500">
-                Total Pengeluaran
+                {text.totalExpense}
               </p>
 
               <h2 className="mt-1 text-xl font-bold text-orange-600">
-                {formatRupiah(totalExpense)}
+                {formatCurrency(totalExpense)}
               </h2>
             </div>
           </div>
         </div>
-
       </section>
 
       {/* TRANSACTION TABLE */}
@@ -340,7 +387,6 @@ const Transactions = () => {
       {showModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-
             <div className="mb-5 flex justify-end">
               <button
                 type="button"
@@ -349,7 +395,7 @@ const Transactions = () => {
                   setEditingTransaction(null)
                 }}
                 className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-                aria-label="Tutup formulir"
+                aria-label={text.closeForm}
               >
                 <X size={20} />
               </button>
@@ -366,11 +412,9 @@ const Transactions = () => {
               }}
               loading={saving}
             />
-
           </div>
         </div>
       )}
-
     </div>
   )
 }

@@ -5,16 +5,40 @@ import {
   Receipt,
   ArrowRight,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
 
-const formatRupiah = (value) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0)
+import { Link } from 'react-router-dom'
+import { useLanguage } from '../../context/LanguageContext'
 
 const RecentTransactions = ({ transactions = [] }) => {
+  const { language } = useLanguage()
+
+  const isEnglish = language === 'EN'
+  const locale = isEnglish ? 'en-US' : 'id-ID'
+
+  const currency =
+    localStorage.getItem('aturuang-currency') || 'IDR'
+
+  const text = {
+    title: isEnglish ? 'Recent Transactions' : 'Transaksi Terbaru',
+    subtitle: isEnglish
+      ? 'Your latest financial activities.'
+      : 'Aktivitas keuangan terakhir.',
+    viewAll: isEnglish ? 'View All' : 'Lihat Semua',
+    emptyTitle: isEnglish
+      ? 'No transactions yet'
+      : 'Belum ada transaksi',
+    emptyDescription: isEnglish
+      ? 'Transactions you add will appear here.'
+      : 'Transaksi yang kamu tambahkan akan muncul di sini.',
+  }
+
+  const formatCurrency = (value) =>
+    new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(Number(value) || 0)
+
   const recentItems = [...transactions]
     .sort(
       (a, b) =>
@@ -26,11 +50,14 @@ const RecentTransactions = ({ transactions = [] }) => {
   const formatDate = (date) => {
     if (!date) return '-'
 
-    return new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    })
+    return new Date(`${date}T00:00:00`).toLocaleDateString(
+      locale,
+      {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }
+    )
   }
 
   return (
@@ -38,11 +65,11 @@ const RecentTransactions = ({ transactions = [] }) => {
       <div className="mb-5 flex items-center justify-between">
         <div>
           <h2 className="text-lg font-bold text-slate-800">
-            Transaksi Terbaru
+            {text.title}
           </h2>
 
           <p className="mt-1 text-sm text-slate-400">
-            Aktivitas keuangan terakhir.
+            {text.subtitle}
           </p>
         </div>
 
@@ -50,7 +77,7 @@ const RecentTransactions = ({ transactions = [] }) => {
           to="/transactions"
           className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
         >
-          Lihat Semua
+          {text.viewAll}
           <ArrowRight size={15} />
         </Link>
       </div>
@@ -63,11 +90,11 @@ const RecentTransactions = ({ transactions = [] }) => {
           />
 
           <p className="text-sm font-semibold text-slate-600">
-            Belum ada transaksi
+            {text.emptyTitle}
           </p>
 
           <p className="mt-1 text-xs text-slate-400">
-            Transaksi yang kamu tambahkan akan muncul di sini.
+            {text.emptyDescription}
           </p>
         </div>
       ) : (
@@ -112,7 +139,7 @@ const RecentTransactions = ({ transactions = [] }) => {
                   }`}
                 >
                   {isIncome ? '+' : '-'}
-                  {formatRupiah(transaction.amount)}
+                  {formatCurrency(transaction.amount)}
                 </p>
               </div>
             )

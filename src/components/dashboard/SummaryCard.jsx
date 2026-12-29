@@ -6,10 +6,12 @@ import {
   Wallet,
 } from 'lucide-react'
 
-const formatRupiah = (value) =>
+import { useLanguage } from '../../context/LanguageContext'
+
+const formatCurrency = (value, currency = 'IDR') =>
   new Intl.NumberFormat('id-ID', {
     style: 'currency',
-    currency: 'IDR',
+    currency,
     maximumFractionDigits: 0,
   }).format(Number(value) || 0)
 
@@ -28,11 +30,39 @@ const colorMap = {
 }
 
 const SummaryCard = ({
-  title = 'Ringkasan',
+  title,
   amount = 0,
   type = 'balance',
-  description = 'Ringkasan keuangan',
+  description,
 }) => {
+  const { language } = useLanguage()
+  const isEnglish = language === 'EN'
+
+  const currency =
+    localStorage.getItem('aturuang-currency') || 'IDR'
+
+  const defaultTitles = {
+    income: isEnglish ? 'Total Income' : 'Total Pemasukan',
+    expense: isEnglish ? 'Total Expenses' : 'Total Pengeluaran',
+    savings: isEnglish ? 'Total Savings' : 'Total Tabungan',
+    balance: isEnglish ? 'Total Balance' : 'Total Saldo',
+  }
+
+  const defaultDescriptions = {
+    income: isEnglish
+      ? 'Accumulated income'
+      : 'Akumulasi seluruh pemasukan',
+    expense: isEnglish
+      ? 'Accumulated expenses'
+      : 'Akumulasi seluruh pengeluaran',
+    savings: isEnglish
+      ? 'Accumulated savings'
+      : 'Akumulasi seluruh tabungan',
+    balance: isEnglish
+      ? 'Your current financial balance'
+      : 'Saldo keuangan saat ini',
+  }
+
   const Icon = iconMap[type] || Wallet
   const color = colorMap[type] || colorMap.balance
 
@@ -41,15 +71,15 @@ const SummaryCard = ({
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm font-medium text-slate-500">
-            {title}
+            {title || defaultTitles[type] || defaultTitles.balance}
           </p>
 
           <h3 className="mt-3 break-words text-xl font-bold text-slate-800">
-            {formatRupiah(amount)}
+            {formatCurrency(amount, currency)}
           </h3>
 
           <p className="mt-2 text-xs text-slate-400">
-            {description}
+            {description || defaultDescriptions[type] || defaultDescriptions.balance}
           </p>
         </div>
 

@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { X, Save, Plus, Tag } from 'lucide-react'
+import { useLanguage } from '../../context/LanguageContext'
 
 const getInitialForm = () => ({
   title: '',
@@ -19,6 +20,72 @@ const TransactionForm = ({
   onCancel,
   loading = false,
 }) => {
+  const { language } = useLanguage()
+  const isEnglish = language === 'EN'
+
+  const text = {
+    editTitle: isEnglish ? 'Edit Transaction' : 'Edit Transaksi',
+    addTitle: isEnglish ? 'Add Transaction' : 'Tambah Transaksi',
+    close: isEnglish ? 'Close form' : 'Tutup formulir',
+    transactionType: isEnglish ? 'Transaction Type' : 'Jenis Transaksi',
+    income: isEnglish ? 'Income' : 'Pemasukan',
+    expense: isEnglish ? 'Expense' : 'Pengeluaran',
+    transactionName: isEnglish ? 'Transaction Name' : 'Nama Transaksi',
+    transactionNamePlaceholder: isEnglish
+      ? 'Example: Monthly salary'
+      : 'Contoh: Gaji bulanan',
+    amount: isEnglish ? 'Amount' : 'Nominal',
+    amountPlaceholder: isEnglish
+      ? 'Example: 500000'
+      : 'Contoh: 500000',
+    category: isEnglish ? 'Category' : 'Kategori',
+    addCategory: isEnglish ? 'Add category' : 'Tambah kategori',
+    selectCategory: isEnglish ? 'Select category' : 'Pilih kategori',
+    noCategory: isEnglish
+      ? 'No categories available for this transaction type. Please add a new category.'
+      : 'Belum ada kategori untuk jenis transaksi ini. Silakan tambahkan kategori baru.',
+    createCategory: isEnglish ? 'Create New Category' : 'Buat kategori baru',
+    categoryPlaceholder: isEnglish
+      ? 'Example: College Expenses'
+      : 'Contoh: Kebutuhan Kuliah',
+    date: isEnglish ? 'Transaction Date' : 'Tanggal Transaksi',
+    description: isEnglish
+      ? 'Description (Optional)'
+      : 'Deskripsi (Opsional)',
+    descriptionPlaceholder: isEnglish
+      ? 'Add transaction details...'
+      : 'Tambahkan keterangan transaksi...',
+    cancel: isEnglish ? 'Cancel' : 'Batal',
+    save: isEnglish ? 'Save' : 'Simpan',
+    saveCategory: isEnglish ? 'Save Category' : 'Simpan Kategori',
+    saving: isEnglish ? 'Saving...' : 'Menyimpan...',
+    saveChanges: isEnglish ? 'Save Changes' : 'Simpan Perubahan',
+    saveTransaction: isEnglish
+      ? 'Save Transaction'
+      : 'Simpan Transaksi',
+    enterCategory: isEnglish
+      ? 'Please enter a category name first.'
+      : 'Masukkan nama kategori terlebih dahulu.',
+    categoryUnavailable: isEnglish
+      ? 'Add category feature is unavailable.'
+      : 'Fitur tambah kategori belum tersedia.',
+    categoryError: isEnglish
+      ? 'Failed to add category.'
+      : 'Gagal menambahkan kategori.',
+    nameRequired: isEnglish
+      ? 'Transaction name is required.'
+      : 'Nama transaksi wajib diisi.',
+    invalidAmount: isEnglish
+      ? 'Transaction amount must be greater than zero.'
+      : 'Nominal transaksi harus lebih dari nol.',
+    dateRequired: isEnglish
+      ? 'Transaction date is required.'
+      : 'Tanggal transaksi wajib diisi.',
+    categoryRequired: isEnglish
+      ? 'Please select or create a transaction category.'
+      : 'Silakan pilih atau buat kategori transaksi.',
+  }
+
   const [form, setForm] = useState(getInitialForm())
   const [error, setError] = useState('')
   const [categoryName, setCategoryName] = useState('')
@@ -34,7 +101,8 @@ const TransactionForm = ({
         category_id: initialData.category_id || '',
         description: initialData.description || '',
         transaction_date:
-          initialData.transaction_date || new Date().toLocaleDateString('en-CA'),
+          initialData.transaction_date ||
+          new Date().toLocaleDateString('en-CA'),
       })
     } else {
       setForm(getInitialForm())
@@ -55,17 +123,18 @@ const TransactionForm = ({
       type,
       category_id: '',
     }))
+
     setError('')
   }
 
   const handleCreateCategory = async () => {
     if (!categoryName.trim()) {
-      setError('Masukkan nama kategori terlebih dahulu.')
+      setError(text.enterCategory)
       return
     }
 
     if (!onAddCategory) {
-      setError('Fitur tambah kategori belum tersedia.')
+      setError(text.categoryUnavailable)
       return
     }
 
@@ -86,7 +155,7 @@ const TransactionForm = ({
       setCategoryName('')
       setShowCategoryForm(false)
     } catch (err) {
-      setError(err.message || 'Gagal menambahkan kategori.')
+      setError(err.message || text.categoryError)
     } finally {
       setSavingCategory(false)
     }
@@ -97,22 +166,25 @@ const TransactionForm = ({
     setError('')
 
     if (!form.title.trim()) {
-      setError('Nama transaksi wajib diisi.')
+      setError(text.nameRequired)
       return
     }
 
-    if (!Number.isFinite(Number(form.amount)) || Number(form.amount) <= 0) {
-      setError('Nominal transaksi harus lebih dari nol.')
+    if (
+      !Number.isFinite(Number(form.amount)) ||
+      Number(form.amount) <= 0
+    ) {
+      setError(text.invalidAmount)
       return
     }
 
     if (!form.transaction_date) {
-      setError('Tanggal transaksi wajib diisi.')
+      setError(text.dateRequired)
       return
     }
 
     if (!form.category_id) {
-      setError('Silakan pilih atau buat kategori transaksi.')
+      setError(text.categoryRequired)
       return
     }
 
@@ -127,9 +199,10 @@ const TransactionForm = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* HEADER */}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-slate-800">
-          {initialData ? 'Edit Transaksi' : 'Tambah Transaksi'}
+          {initialData ? text.editTitle : text.addTitle}
         </h2>
 
         {onCancel && (
@@ -137,23 +210,24 @@ const TransactionForm = ({
             type="button"
             onClick={onCancel}
             className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-            aria-label="Tutup formulir"
+            aria-label={text.close}
           >
             <X size={20} />
           </button>
         )}
       </div>
 
+      {/* ERROR */}
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600">
           {error}
         </div>
       )}
 
-      {/* JENIS TRANSAKSI */}
+      {/* TRANSACTION TYPE */}
       <div>
         <label className="mb-2 block text-sm font-medium text-slate-700">
-          Jenis Transaksi
+          {text.transactionType}
         </label>
 
         <div className="grid grid-cols-2 gap-3">
@@ -166,7 +240,7 @@ const TransactionForm = ({
                 : 'border-slate-200 text-slate-500 hover:bg-slate-50'
             }`}
           >
-            Pemasukan
+            {text.income}
           </button>
 
           <button
@@ -178,15 +252,15 @@ const TransactionForm = ({
                 : 'border-slate-200 text-slate-500 hover:bg-slate-50'
             }`}
           >
-            Pengeluaran
+            {text.expense}
           </button>
         </div>
       </div>
 
-      {/* NAMA TRANSAKSI */}
+      {/* TRANSACTION NAME */}
       <div>
         <label className="mb-2 block text-sm font-medium text-slate-700">
-          Nama Transaksi
+          {text.transactionName}
         </label>
 
         <input
@@ -195,15 +269,15 @@ const TransactionForm = ({
           onChange={(event) =>
             setForm({ ...form, title: event.target.value })
           }
-          placeholder="Contoh: Gaji bulanan"
+          placeholder={text.transactionNamePlaceholder}
           className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
         />
       </div>
 
-      {/* NOMINAL */}
+      {/* AMOUNT */}
       <div>
         <label className="mb-2 block text-sm font-medium text-slate-700">
-          Nominal (Rp)
+          {text.amount} (Rp)
         </label>
 
         <input
@@ -215,16 +289,16 @@ const TransactionForm = ({
           onChange={(event) =>
             setForm({ ...form, amount: event.target.value })
           }
-          placeholder="Contoh: 500000"
+          placeholder={text.amountPlaceholder}
           className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
         />
       </div>
 
-      {/* KATEGORI */}
+      {/* CATEGORY */}
       <div>
         <div className="mb-2 flex items-center justify-between">
           <label className="text-sm font-medium text-slate-700">
-            Kategori
+            {text.category}
           </label>
 
           <button
@@ -236,7 +310,7 @@ const TransactionForm = ({
             className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
           >
             <Plus size={15} />
-            Tambah kategori
+            {text.addCategory}
           </button>
         </div>
 
@@ -248,7 +322,7 @@ const TransactionForm = ({
           required
           className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500"
         >
-          <option value="">Pilih kategori</option>
+          <option value="">{text.selectCategory}</option>
 
           {availableCategories.map((category) => (
             <option key={category.id} value={category.id}>
@@ -260,7 +334,7 @@ const TransactionForm = ({
 
         {availableCategories.length === 0 && (
           <p className="mt-2 text-xs text-amber-600">
-            Belum ada kategori untuk jenis transaksi ini. Silakan tambahkan kategori baru.
+            {text.noCategory}
           </p>
         )}
 
@@ -268,19 +342,21 @@ const TransactionForm = ({
           <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
             <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
               <Tag size={16} className="text-blue-600" />
-              Buat kategori baru
+              {text.createCategory}
             </div>
 
             <input
               value={categoryName}
-              onChange={(event) => setCategoryName(event.target.value)}
+              onChange={(event) =>
+                setCategoryName(event.target.value)
+              }
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault()
                   handleCreateCategory()
                 }
               }}
-              placeholder="Contoh: Kebutuhan Kuliah"
+              placeholder={text.categoryPlaceholder}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
             />
 
@@ -295,7 +371,7 @@ const TransactionForm = ({
                 disabled={savingCategory}
                 className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600"
               >
-                Batal
+                {text.cancel}
               </button>
 
               <button
@@ -304,17 +380,19 @@ const TransactionForm = ({
                 disabled={savingCategory}
                 className="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
               >
-                {savingCategory ? 'Menyimpan...' : 'Simpan Kategori'}
+                {savingCategory
+                  ? text.saving
+                  : text.saveCategory}
               </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* TANGGAL */}
+      {/* DATE */}
       <div>
         <label className="mb-2 block text-sm font-medium text-slate-700">
-          Tanggal Transaksi
+          {text.date}
         </label>
 
         <input
@@ -331,10 +409,10 @@ const TransactionForm = ({
         />
       </div>
 
-      {/* DESKRIPSI */}
+      {/* DESCRIPTION */}
       <div>
         <label className="mb-2 block text-sm font-medium text-slate-700">
-          Deskripsi (Opsional)
+          {text.description}
         </label>
 
         <textarea
@@ -343,12 +421,12 @@ const TransactionForm = ({
           onChange={(event) =>
             setForm({ ...form, description: event.target.value })
           }
-          placeholder="Tambahkan keterangan transaksi..."
+          placeholder={text.descriptionPlaceholder}
           className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
         />
       </div>
 
-      {/* TOMBOL */}
+      {/* BUTTONS */}
       <div className="flex gap-3 pt-2">
         {onCancel && (
           <button
@@ -357,7 +435,7 @@ const TransactionForm = ({
             disabled={loading || savingCategory}
             className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
           >
-            Batal
+            {text.cancel}
           </button>
         )}
 
@@ -367,11 +445,12 @@ const TransactionForm = ({
           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
           <Save size={17} />
+
           {loading
-            ? 'Menyimpan...'
+            ? text.saving
             : initialData
-              ? 'Simpan Perubahan'
-              : 'Simpan Transaksi'}
+              ? text.saveChanges
+              : text.saveTransaction}
         </button>
       </div>
     </form>
