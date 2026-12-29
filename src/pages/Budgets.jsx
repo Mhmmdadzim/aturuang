@@ -19,14 +19,8 @@ import {
 } from 'lucide-react'
 
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 import { supabase } from '../services/supabase'
-
-const formatRupiah = (value) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0)
 
 const currentMonth = new Date().toLocaleDateString('en-CA').slice(0, 7)
 
@@ -37,7 +31,6 @@ const initialForm = {
   month: currentMonth,
 }
 
-// Mengubah nama ikon dari database menjadi ikon Lucide
 const getCategoryIcon = (iconName) => {
   const normalizedName = String(iconName || '')
     .toLowerCase()
@@ -78,6 +71,102 @@ const getCategoryIcon = (iconName) => {
 
 const Budgets = () => {
   const { user } = useAuth()
+  const { language } = useLanguage()
+
+  const isEnglish = language === 'EN'
+  const locale = isEnglish ? 'en-US' : 'id-ID'
+
+  const currency =
+    localStorage.getItem('aturuang-currency') || 'IDR'
+
+  const money = (value) =>
+    new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(Number(value) || 0)
+
+  const text = {
+    loading: isEnglish ? 'Loading budgets...' : 'Memuat anggaran...',
+    title: isEnglish ? 'Budgets' : 'Anggaran',
+    subtitle: isEnglish
+      ? 'Plan and monitor your spending limits.'
+      : 'Rencanakan dan pantau batas pengeluaranmu.',
+    add: isEnglish ? 'Add Budget' : 'Tambah Anggaran',
+    total: isEnglish ? 'Total Budget' : 'Total Anggaran',
+    used: isEnglish ? 'Already Used' : 'Sudah Digunakan',
+    remaining: isEnglish ? 'Remaining Budget' : 'Sisa Anggaran',
+    list: isEnglish ? 'Budget List' : 'Daftar Anggaran',
+    listDescription: isEnglish
+      ? 'Monitor the usage of each budget.'
+      : 'Pantau penggunaan setiap anggaran.',
+    emptyTitle: isEnglish ? 'No budgets yet' : 'Belum ada anggaran',
+    emptyDescription: isEnglish
+      ? 'Create your first budget to start managing expenses.'
+      : 'Buat anggaran pertamamu untuk mulai mengatur pengeluaran.',
+    category: isEnglish ? 'Category' : 'Kategori',
+    edit: isEnglish ? 'Edit' : 'Edit',
+    delete: isEnglish ? 'Delete' : 'Hapus',
+    spent: isEnglish ? 'Amount Used' : 'Sudah digunakan',
+    limit: isEnglish ? 'Limit' : 'Batas',
+    over: isEnglish ? 'Exceeded: ' : 'Melebihi: ',
+    left: isEnglish ? 'Remaining: ' : 'Sisa: ',
+    exceeded: isEnglish
+      ? 'Budget has reached or exceeded its limit.'
+      : 'Anggaran sudah mencapai atau melebihi batas.',
+    editBudget: isEnglish ? 'Edit Budget' : 'Edit Anggaran',
+    addBudget: isEnglish ? 'Add Budget' : 'Tambah Anggaran',
+    budgetName: isEnglish ? 'Budget Name' : 'Nama Anggaran',
+    budgetPlaceholder: isEnglish
+      ? 'Example: Shopping Budget'
+      : 'Contoh: Anggaran Belanja',
+    expenseCategory: isEnglish
+      ? 'Expense Category'
+      : 'Kategori Pengeluaran',
+    selectCategory: isEnglish
+      ? 'Select category'
+      : 'Pilih kategori',
+    budgetLimit: isEnglish
+      ? 'Budget Limit'
+      : 'Batas Anggaran',
+    amountPlaceholder: isEnglish
+      ? 'Example: 1000000'
+      : 'Contoh: 1000000',
+    budgetMonth: isEnglish ? 'Budget Month' : 'Bulan Anggaran',
+    cancel: isEnglish ? 'Cancel' : 'Batal',
+    save: isEnglish ? 'Save' : 'Simpan',
+    saving: isEnglish ? 'Saving...' : 'Menyimpan...',
+    confirmDelete: isEnglish
+      ? 'Are you sure you want to delete this budget?'
+      : 'Yakin ingin menghapus anggaran ini?',
+    nameRequired: isEnglish
+      ? 'Budget name is required.'
+      : 'Nama anggaran wajib diisi.',
+    categoryRequired: isEnglish
+      ? 'Please select an expense category.'
+      : 'Pilih kategori pengeluaran.',
+    amountRequired: isEnglish
+      ? 'Budget amount must be greater than zero.'
+      : 'Jumlah anggaran harus lebih dari nol.',
+    loadError: isEnglish
+      ? 'Failed to load budget data.'
+      : 'Gagal mengambil data anggaran.',
+    saveError: isEnglish
+      ? 'Failed to save budget.'
+      : 'Gagal menyimpan anggaran.',
+    deleteError: isEnglish
+      ? 'Failed to delete budget.'
+      : 'Gagal menghapus anggaran.',
+    updateSuccess: isEnglish
+      ? 'Budget successfully updated.'
+      : 'Anggaran berhasil diperbarui.',
+    addSuccess: isEnglish
+      ? 'Budget successfully added.'
+      : 'Anggaran berhasil ditambahkan.',
+    deleteSuccess: isEnglish
+      ? 'Budget successfully deleted.'
+      : 'Anggaran berhasil dihapus.',
+  }
 
   const [budgets, setBudgets] = useState([])
   const [categories, setCategories] = useState([])
@@ -160,7 +249,7 @@ const Budgets = () => {
       setCategories(categoryResult.data || [])
     } catch (err) {
       console.error(err)
-      setError(err.message || 'Gagal mengambil data anggaran.')
+      setError(text.loadError)
     } finally {
       setLoading(false)
     }
@@ -199,12 +288,12 @@ const Budgets = () => {
     if (!user?.id) return
 
     if (!form.name.trim()) {
-      setError('Nama anggaran wajib diisi.')
+      setError(text.nameRequired)
       return
     }
 
     if (!form.category_id) {
-      setError('Pilih kategori pengeluaran.')
+      setError(text.categoryRequired)
       return
     }
 
@@ -212,7 +301,7 @@ const Budgets = () => {
       !Number.isFinite(Number(form.amount)) ||
       Number(form.amount) <= 0
     ) {
-      setError('Jumlah anggaran harus lebih dari nol.')
+      setError(text.amountRequired)
       return
     }
 
@@ -229,9 +318,11 @@ const Budgets = () => {
         month: `${form.month}-01`,
       }
 
+      const wasEditing = Boolean(editingId)
+
       let result
 
-      if (editingId) {
+      if (wasEditing) {
         result = await supabase
           .from('budgets')
           .update(payload)
@@ -245,31 +336,25 @@ const Budgets = () => {
 
       if (result.error) throw result.error
 
-      const wasEditing = Boolean(editingId)
-
       setShowModal(false)
       setEditingId(null)
       setForm(initialForm)
 
       setSuccess(
-        wasEditing
-          ? 'Anggaran berhasil diperbarui.'
-          : 'Anggaran berhasil ditambahkan.'
+        wasEditing ? text.updateSuccess : text.addSuccess
       )
 
       await fetchData()
     } catch (err) {
       console.error(err)
-      setError(err.message || 'Gagal menyimpan anggaran.')
+      setError(text.saveError)
     } finally {
       setSaving(false)
     }
   }
 
   const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      'Yakin ingin menghapus anggaran ini?'
-    )
+    const confirmed = window.confirm(text.confirmDelete)
 
     if (!confirmed || !user?.id) return
 
@@ -285,11 +370,11 @@ const Budgets = () => {
 
       if (error) throw error
 
-      setSuccess('Anggaran berhasil dihapus.')
+      setSuccess(text.deleteSuccess)
       await fetchData()
     } catch (err) {
       console.error(err)
-      setError(err.message || 'Gagal menghapus anggaran.')
+      setError(text.deleteError)
     }
   }
 
@@ -323,7 +408,7 @@ const Budgets = () => {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <p className="text-sm text-slate-500">
-          Memuat anggaran...
+          {text.loading}
         </p>
       </div>
     )
@@ -331,15 +416,14 @@ const Budgets = () => {
 
   return (
     <div className="space-y-6">
-      {/* HEADER */}
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Anggaran
+            {text.title}
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Rencanakan dan pantau batas pengeluaranmu.
+            {text.subtitle}
           </p>
         </div>
 
@@ -348,11 +432,10 @@ const Budgets = () => {
           className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-200 hover:bg-blue-700"
         >
           <Plus size={18} />
-          Tambah Anggaran
+          {text.add}
         </button>
       </section>
 
-      {/* NOTIFICATION */}
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
           {error}
@@ -365,39 +448,37 @@ const Budgets = () => {
         </div>
       )}
 
-      {/* SUMMARY */}
       <section className="grid gap-4 md:grid-cols-3">
         <SummaryCard
-          title="Total Anggaran"
-          amount={formatRupiah(totalBudget)}
+          title={text.total}
+          amount={money(totalBudget)}
           icon={Wallet}
           color="blue"
         />
 
         <SummaryCard
-          title="Sudah Digunakan"
-          amount={formatRupiah(totalUsed)}
+          title={text.used}
+          amount={money(totalUsed)}
           icon={TrendingUp}
           color="orange"
         />
 
         <SummaryCard
-          title="Sisa Anggaran"
-          amount={formatRupiah(totalRemaining)}
+          title={text.remaining}
+          amount={money(totalRemaining)}
           icon={AlertTriangle}
           color="green"
         />
       </section>
 
-      {/* BUDGET LIST */}
       <section>
         <div className="mb-4">
           <h2 className="font-bold text-slate-800">
-            Daftar Anggaran
+            {text.list}
           </h2>
 
           <p className="mt-1 text-xs text-slate-400">
-            Pantau penggunaan setiap anggaran.
+            {text.listDescription}
           </p>
         </div>
 
@@ -409,11 +490,11 @@ const Budgets = () => {
             />
 
             <p className="font-semibold text-slate-600">
-              Belum ada anggaran
+              {text.emptyTitle}
             </p>
 
             <p className="mt-1 text-sm text-slate-400">
-              Buat anggaran pertamamu untuk mulai mengatur pengeluaran.
+              {text.emptyDescription}
             </p>
           </div>
         ) : (
@@ -439,10 +520,7 @@ const Budgets = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                        <CategoryIcon
-                          size={22}
-                          strokeWidth={1.8}
-                        />
+                        <CategoryIcon size={22} strokeWidth={1.8} />
                       </div>
 
                       <div className="min-w-0">
@@ -451,11 +529,11 @@ const Budgets = () => {
                         </h3>
 
                         <p className="mt-1 text-xs text-slate-400">
-                          {budget.category?.name || 'Kategori'}
+                          {budget.category?.name || text.category}
                           {' · '}
                           {new Date(
                             `${budget.month}T00:00:00`
-                          ).toLocaleDateString('id-ID', {
+                          ).toLocaleDateString(locale, {
                             month: 'long',
                             year: 'numeric',
                           })}
@@ -467,7 +545,7 @@ const Budgets = () => {
                       <button
                         onClick={() => openEditModal(budget)}
                         className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                        title="Edit"
+                        title={text.edit}
                       >
                         <Pencil size={17} />
                       </button>
@@ -475,7 +553,7 @@ const Budgets = () => {
                       <button
                         onClick={() => handleDelete(budget.id)}
                         className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                        title="Hapus"
+                        title={text.delete}
                       >
                         <Trash2 size={17} />
                       </button>
@@ -485,11 +563,11 @@ const Budgets = () => {
                   <div className="mt-6 flex items-end justify-between">
                     <div>
                       <p className="text-xs text-slate-400">
-                        Sudah digunakan
+                        {text.spent}
                       </p>
 
                       <p className="mt-1 text-lg font-bold text-slate-800">
-                        {formatRupiah(budget.used)}
+                        {money(budget.used)}
                       </p>
                     </div>
 
@@ -512,7 +590,7 @@ const Budgets = () => {
 
                   <div className="mt-4 flex justify-between gap-3 text-xs">
                     <span className="text-slate-400">
-                      Batas: {formatRupiah(budget.amount)}
+                      {text.limit}: {money(budget.amount)}
                     </span>
 
                     <span
@@ -522,14 +600,14 @@ const Budgets = () => {
                           : 'font-semibold text-green-600'
                       }
                     >
-                      {remaining < 0 ? 'Melebihi: ' : 'Sisa: '}
-                      {formatRupiah(Math.abs(remaining))}
+                      {remaining < 0 ? text.over : text.left}
+                      {money(Math.abs(remaining))}
                     </span>
                   </div>
 
                   {percentage >= 100 && (
                     <p className="mt-3 rounded-lg bg-red-50 p-2 text-xs font-medium text-red-600">
-                      Anggaran sudah mencapai atau melebihi batas.
+                      {text.exceeded}
                     </p>
                   )}
                 </div>
@@ -539,13 +617,12 @@ const Budgets = () => {
         )}
       </section>
 
-      {/* MODAL */}
       {showModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-6 flex items-center justify-between">
               <h2 className="text-lg font-bold text-slate-800">
-                {editingId ? 'Edit Anggaran' : 'Tambah Anggaran'}
+                {editingId ? text.editBudget : text.addBudget}
               </h2>
 
               <button
@@ -559,7 +636,7 @@ const Budgets = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Nama Anggaran
+                  {text.budgetName}
                 </label>
 
                 <input
@@ -571,14 +648,14 @@ const Budgets = () => {
                       name: event.target.value,
                     })
                   }
-                  placeholder="Contoh: Anggaran Belanja"
+                  placeholder={text.budgetPlaceholder}
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Kategori Pengeluaran
+                  {text.expenseCategory}
                 </label>
 
                 <select
@@ -592,7 +669,9 @@ const Budgets = () => {
                   }
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 >
-                  <option value="">Pilih kategori</option>
+                  <option value="">
+                    {text.selectCategory}
+                  </option>
 
                   {categories.map((category) => (
                     <option key={category.id} value={category.id}>
@@ -604,7 +683,7 @@ const Budgets = () => {
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Batas Anggaran (Rp)
+                  {text.budgetLimit} ({currency})
                 </label>
 
                 <input
@@ -619,14 +698,14 @@ const Budgets = () => {
                       amount: event.target.value,
                     })
                   }
-                  placeholder="Contoh: 1000000"
+                  placeholder={text.amountPlaceholder}
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Bulan Anggaran
+                  {text.budgetMonth}
                 </label>
 
                 <input
@@ -649,7 +728,7 @@ const Budgets = () => {
                   onClick={() => setShowModal(false)}
                   className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
                 >
-                  Batal
+                  {text.cancel}
                 </button>
 
                 <button
@@ -657,7 +736,7 @@ const Budgets = () => {
                   disabled={saving}
                   className="flex-1 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {saving ? 'Menyimpan...' : 'Simpan'}
+                  {saving ? text.saving : text.save}
                 </button>
               </div>
             </form>

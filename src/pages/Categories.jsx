@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 import { supabase } from '../services/supabase'
 
 const initialForm = {
@@ -93,6 +94,107 @@ const getCategoryIcon = (iconName) => {
 
 const Categories = () => {
   const { user } = useAuth()
+  const { language } = useLanguage()
+
+  const isEnglish = language === 'EN'
+
+  const text = {
+    loading: isEnglish ? 'Loading categories...' : 'Memuat kategori...',
+    title: isEnglish ? 'Categories' : 'Kategori',
+    subtitle: isEnglish
+      ? 'Organize your income and expenses.'
+      : 'Kelompokkan pemasukan dan pengeluaran keuanganmu.',
+    add: isEnglish ? 'Add Category' : 'Tambah Kategori',
+    incomeCategory: isEnglish ? 'Income Categories' : 'Kategori Pemasukan',
+    expenseCategory: isEnglish ? 'Expense Categories' : 'Kategori Pengeluaran',
+    expense: isEnglish ? 'Expenses' : 'Pengeluaran',
+    income: isEnglish ? 'Income' : 'Pemasukan',
+    list: isEnglish ? 'Category List' : 'Daftar Kategori',
+    emptyTitle: isEnglish ? 'No categories yet' : 'Belum ada kategori',
+    emptyDescription: isEnglish
+      ? 'Add your first category.'
+      : 'Tambahkan kategori pertamamu.',
+    edit: isEnglish ? 'Edit Category' : 'Edit Kategori',
+    delete: isEnglish ? 'Delete Category' : 'Hapus Kategori',
+    addTitle: isEnglish ? 'Add Category' : 'Tambah Kategori',
+    name: isEnglish ? 'Category Name' : 'Nama Kategori',
+    namePlaceholder: isEnglish
+      ? 'Example: Transportation'
+      : 'Contoh: Transportasi',
+    type: isEnglish ? 'Category Type' : 'Jenis Kategori',
+    selectIcon: isEnglish ? 'Choose Icon' : 'Pilih Ikon',
+    preview: isEnglish ? 'Icon Preview' : 'Pratinjau Ikon',
+    previewName: isEnglish ? 'Category Name' : 'Nama Kategori',
+    cancel: isEnglish ? 'Cancel' : 'Batal',
+    save: isEnglish ? 'Save' : 'Simpan',
+    saving: isEnglish ? 'Saving...' : 'Menyimpan...',
+    confirmDelete: isEnglish
+      ? 'Are you sure you want to delete this category?'
+      : 'Yakin ingin menghapus kategori ini?',
+    nameRequired: isEnglish
+      ? 'Category name is required.'
+      : 'Nama kategori wajib diisi.',
+    addSuccess: isEnglish
+      ? 'Category successfully added.'
+      : 'Kategori berhasil ditambahkan.',
+    updateSuccess: isEnglish
+      ? 'Category successfully updated.'
+      : 'Kategori berhasil diperbarui.',
+    deleteSuccess: isEnglish
+      ? 'Category successfully deleted.'
+      : 'Kategori berhasil dihapus.',
+    loadError: isEnglish
+      ? 'Failed to load categories.'
+      : 'Gagal mengambil kategori.',
+    saveError: isEnglish
+      ? 'Failed to save category.'
+      : 'Gagal menyimpan kategori.',
+    deleteError: isEnglish
+      ? 'Failed to delete category. Check whether it is still used in transactions.'
+      : 'Gagal menghapus kategori. Periksa apakah kategori masih digunakan transaksi.',
+  }
+
+  const iconOptions = [
+    { value: 'shopping bag', id: 'shopping' },
+    { value: 'gamepad', id: 'entertainment' },
+    { value: 'heart', id: 'health' },
+    { value: 'utensils', id: 'food' },
+    { value: 'receipt', id: 'bills' },
+    { value: 'car', id: 'transport' },
+    { value: 'wallet', id: 'finance' },
+    { value: 'briefcase', id: 'work' },
+    { value: 'graduation', id: 'education' },
+    { value: 'coffee', id: 'coffee' },
+    { value: 'gift', id: 'gift' },
+    { value: 'plane', id: 'travel' },
+    { value: 'home', id: 'home' },
+    { value: 'music', id: 'music' },
+    { value: 'smartphone', id: 'technology' },
+    { value: 'book', id: 'book' },
+    { value: 'investment', id: 'investment' },
+    { value: 'package', id: 'other' },
+  ]
+
+  const iconLabels = {
+    shopping: isEnglish ? 'Shopping' : 'Belanja',
+    entertainment: isEnglish ? 'Entertainment' : 'Hiburan',
+    health: isEnglish ? 'Health' : 'Kesehatan',
+    food: isEnglish ? 'Food' : 'Makanan',
+    bills: isEnglish ? 'Bills' : 'Tagihan',
+    transport: isEnglish ? 'Transportation' : 'Transportasi',
+    finance: isEnglish ? 'Finance' : 'Keuangan',
+    work: isEnglish ? 'Work' : 'Pekerjaan',
+    education: isEnglish ? 'Education' : 'Pendidikan',
+    coffee: isEnglish ? 'Coffee' : 'Kopi',
+    gift: isEnglish ? 'Gift' : 'Hadiah',
+    travel: isEnglish ? 'Travel' : 'Perjalanan',
+    home: isEnglish ? 'Home' : 'Rumah',
+    music: isEnglish ? 'Music' : 'Musik',
+    technology: isEnglish ? 'Technology' : 'Teknologi',
+    book: isEnglish ? 'Books' : 'Buku',
+    investment: isEnglish ? 'Investment' : 'Investasi',
+    other: isEnglish ? 'Other' : 'Lainnya',
+  }
 
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -126,7 +228,7 @@ const Categories = () => {
       setCategories(data || [])
     } catch (err) {
       console.error(err)
-      setError(err.message || 'Gagal mengambil kategori.')
+      setError(text.loadError)
     } finally {
       setLoading(false)
     }
@@ -164,7 +266,7 @@ const Categories = () => {
     if (!user?.id) return
 
     if (!form.name.trim()) {
-      setError('Nama kategori wajib diisi.')
+      setError(text.nameRequired)
       return
     }
 
@@ -180,9 +282,11 @@ const Categories = () => {
         icon: form.icon,
       }
 
+      const wasEditing = Boolean(editingId)
+
       let result
 
-      if (editingId) {
+      if (wasEditing) {
         result = await supabase
           .from('categories')
           .update(payload)
@@ -196,31 +300,25 @@ const Categories = () => {
 
       if (result.error) throw result.error
 
-      const wasEditing = Boolean(editingId)
-
       setShowModal(false)
       setForm(initialForm)
       setEditingId(null)
 
       setSuccess(
-        wasEditing
-          ? 'Kategori berhasil diperbarui.'
-          : 'Kategori berhasil ditambahkan.'
+        wasEditing ? text.updateSuccess : text.addSuccess
       )
 
       await fetchCategories()
     } catch (err) {
       console.error(err)
-      setError(err.message || 'Gagal menyimpan kategori.')
+      setError(text.saveError)
     } finally {
       setSaving(false)
     }
   }
 
   const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      'Yakin ingin menghapus kategori ini?'
-    )
+    const confirmed = window.confirm(text.confirmDelete)
 
     if (!confirmed || !user?.id) return
 
@@ -236,14 +334,11 @@ const Categories = () => {
 
       if (error) throw error
 
-      setSuccess('Kategori berhasil dihapus.')
+      setSuccess(text.deleteSuccess)
       await fetchCategories()
     } catch (err) {
       console.error(err)
-      setError(
-        err.message ||
-          'Gagal menghapus kategori. Periksa apakah kategori masih digunakan transaksi.'
-      )
+      setError(text.deleteError)
     }
   }
 
@@ -263,7 +358,7 @@ const Categories = () => {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <p className="text-sm text-slate-500">
-          Memuat kategori...
+          {text.loading}
         </p>
       </div>
     )
@@ -271,14 +366,14 @@ const Categories = () => {
 
   return (
     <div className="space-y-6">
-      {/* HEADER */}
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Kategori
+            {text.title}
           </h1>
+
           <p className="mt-1 text-sm text-slate-500">
-            Kelompokkan pemasukan dan pengeluaran keuanganmu.
+            {text.subtitle}
           </p>
         </div>
 
@@ -287,11 +382,10 @@ const Categories = () => {
           className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700"
         >
           <Plus size={18} />
-          Tambah Kategori
+          {text.add}
         </button>
       </section>
 
-      {/* NOTIFICATION */}
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
           {error}
@@ -304,17 +398,18 @@ const Categories = () => {
         </div>
       )}
 
-      {/* SUMMARY */}
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-green-50 p-3 text-green-600">
               <ArrowUpCircle size={24} />
             </div>
+
             <div>
               <p className="text-sm text-slate-500">
-                Kategori Pemasukan
+                {text.incomeCategory}
               </p>
+
               <h2 className="text-2xl font-bold text-slate-800">
                 {incomeCount}
               </h2>
@@ -327,10 +422,12 @@ const Categories = () => {
             <div className="rounded-xl bg-orange-50 p-3 text-orange-600">
               <ArrowDownCircle size={24} />
             </div>
+
             <div>
               <p className="text-sm text-slate-500">
-                Kategori Pengeluaran
+                {text.expenseCategory}
               </p>
+
               <h2 className="text-2xl font-bold text-slate-800">
                 {expenseCount}
               </h2>
@@ -339,7 +436,6 @@ const Categories = () => {
         </div>
       </section>
 
-      {/* TABS */}
       <section className="flex gap-2 rounded-xl border border-slate-100 bg-white p-2">
         <button
           onClick={() => setActiveTab('expense')}
@@ -349,7 +445,7 @@ const Categories = () => {
               : 'text-slate-500 hover:bg-slate-50'
           }`}
         >
-          Pengeluaran ({expenseCount})
+          {text.expense} ({expenseCount})
         </button>
 
         <button
@@ -360,16 +456,16 @@ const Categories = () => {
               : 'text-slate-500 hover:bg-slate-50'
           }`}
         >
-          Pemasukan ({incomeCount})
+          {text.income} ({incomeCount})
         </button>
       </section>
 
-      {/* CATEGORY LIST */}
       <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
         <div className="mb-5 flex items-center gap-2">
           <Tag size={19} className="text-blue-600" />
+
           <h2 className="font-bold text-slate-800">
-            Daftar Kategori
+            {text.list}
           </h2>
         </div>
 
@@ -379,11 +475,13 @@ const Categories = () => {
               size={38}
               className="mx-auto mb-3 text-slate-300"
             />
+
             <p className="font-semibold text-slate-600">
-              Belum ada kategori
+              {text.emptyTitle}
             </p>
+
             <p className="mt-1 text-sm text-slate-400">
-              Tambahkan kategori pertamamu.
+              {text.emptyDescription}
             </p>
           </div>
         ) : (
@@ -405,10 +503,11 @@ const Categories = () => {
                       <p className="break-words text-sm font-semibold text-slate-800">
                         {category.name}
                       </p>
+
                       <p className="mt-1 text-xs text-slate-400">
                         {category.type === 'income'
-                          ? 'Pemasukan'
-                          : 'Pengeluaran'}
+                          ? text.income
+                          : text.expense}
                       </p>
                     </div>
                   </div>
@@ -417,7 +516,7 @@ const Categories = () => {
                     <button
                       onClick={() => openEditModal(category)}
                       className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50"
-                      title="Edit kategori"
+                      title={text.edit}
                     >
                       <Pencil size={17} />
                     </button>
@@ -425,7 +524,7 @@ const Categories = () => {
                     <button
                       onClick={() => handleDelete(category.id)}
                       className="rounded-lg p-2 text-red-500 transition hover:bg-red-50"
-                      title="Hapus kategori"
+                      title={text.delete}
                     >
                       <Trash2 size={17} />
                     </button>
@@ -437,13 +536,12 @@ const Categories = () => {
         )}
       </section>
 
-      {/* MODAL */}
       {showModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-6 flex items-center justify-between">
               <h2 className="text-lg font-bold text-slate-800">
-                {editingId ? 'Edit Kategori' : 'Tambah Kategori'}
+                {editingId ? text.edit : text.addTitle}
               </h2>
 
               <button
@@ -457,65 +555,63 @@ const Categories = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Nama Kategori
+                  {text.name}
                 </label>
+
                 <input
                   required
                   value={form.name}
                   onChange={(event) =>
-                    setForm({ ...form, name: event.target.value })
+                    setForm({
+                      ...form,
+                      name: event.target.value,
+                    })
                   }
-                  placeholder="Contoh: Transportasi"
+                  placeholder={text.namePlaceholder}
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Jenis Kategori
+                  {text.type}
                 </label>
+
                 <select
                   value={form.type}
                   onChange={(event) =>
-                    setForm({ ...form, type: event.target.value })
+                    setForm({
+                      ...form,
+                      type: event.target.value,
+                    })
                   }
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 >
-                  <option value="expense">Pengeluaran</option>
-                  <option value="income">Pemasukan</option>
+                  <option value="expense">{text.expense}</option>
+                  <option value="income">{text.income}</option>
                 </select>
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Pilih Ikon
+                  {text.selectIcon}
                 </label>
 
                 <select
                   value={form.icon}
                   onChange={(event) =>
-                    setForm({ ...form, icon: event.target.value })
+                    setForm({
+                      ...form,
+                      icon: event.target.value,
+                    })
                   }
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 >
-                  <option value="shopping bag">Belanja</option>
-                  <option value="gamepad">Hiburan</option>
-                  <option value="heart">Kesehatan</option>
-                  <option value="utensils">Makanan</option>
-                  <option value="receipt">Tagihan</option>
-                  <option value="car">Transportasi</option>
-                  <option value="wallet">Keuangan</option>
-                  <option value="briefcase">Pekerjaan</option>
-                  <option value="graduation">Pendidikan</option>
-                  <option value="coffee">Kopi</option>
-                  <option value="gift">Hadiah</option>
-                  <option value="plane">Perjalanan</option>
-                  <option value="home">Rumah</option>
-                  <option value="music">Musik</option>
-                  <option value="smartphone">Teknologi</option>
-                  <option value="book">Buku</option>
-                  <option value="investment">Investasi</option>
-                  <option value="package">Lainnya</option>
+                  {iconOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {iconLabels[option.id]}
+                    </option>
+                  ))}
                 </select>
 
                 <div className="mt-3 flex items-center gap-3 rounded-xl bg-blue-50 p-3">
@@ -531,10 +627,11 @@ const Categories = () => {
 
                   <div>
                     <p className="text-xs text-slate-500">
-                      Pratinjau ikon
+                      {text.preview}
                     </p>
+
                     <p className="text-sm font-semibold text-slate-700">
-                      {form.name || 'Nama Kategori'}
+                      {form.name || text.previewName}
                     </p>
                   </div>
                 </div>
@@ -546,7 +643,7 @@ const Categories = () => {
                   onClick={() => setShowModal(false)}
                   className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
                 >
-                  Batal
+                  {text.cancel}
                 </button>
 
                 <button
@@ -554,7 +651,7 @@ const Categories = () => {
                   disabled={saving}
                   className="flex-1 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {saving ? 'Menyimpan...' : 'Simpan'}
+                  {saving ? text.saving : text.save}
                 </button>
               </div>
             </form>
