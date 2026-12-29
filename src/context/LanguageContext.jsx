@@ -15,13 +15,13 @@ const translations = {
     transactions: 'Transaksi',
     budgets: 'Anggaran',
     categories: 'Kategori',
-    savings: 'Tabungan',
+    savings: 'Target Tabungan',
     reports: 'Laporan',
     settings: 'Pengaturan',
     login: 'Masuk',
     register: 'Daftar',
     logout: 'Keluar',
-    welcome: 'Selamat Datang',
+    welcome: 'Selamat datang',
     overview: 'Ringkasan Keuangan',
     totalBalance: 'Total Saldo',
     totalIncome: 'Total Pemasukan',
@@ -51,6 +51,27 @@ const translations = {
     language: 'Bahasa',
     profile: 'Profil',
     notifications: 'Notifikasi',
+    add: 'Tambah',
+    update: 'Perbarui',
+    name: 'Nama',
+    email: 'Email',
+    password: 'Kata Sandi',
+    confirmPassword: 'Konfirmasi Kata Sandi',
+    descriptionToday: 'Pantau kondisi keuanganmu hari ini.',
+    totalRecordedTransactions: 'Total transaksi tercatat',
+    noTransactions: 'Belum ada transaksi.',
+    all: 'Semua',
+    monthly: 'Bulanan',
+    yearly: 'Tahunan',
+    target: 'Target',
+    collected: 'Terkumpul',
+    remaining: 'Sisa',
+    progress: 'Progres',
+    currency: 'Mata Uang',
+    applicationLanguage: 'Bahasa Aplikasi',
+    saveProfile: 'Simpan Profil',
+    account: 'Akun',
+    welcomeBack: 'Selamat datang kembali',
   },
 
   EN: {
@@ -59,12 +80,12 @@ const translations = {
     transactions: 'Transactions',
     budgets: 'Budgets',
     categories: 'Categories',
-    savings: 'Savings',
+    savings: 'Savings Goals',
     reports: 'Reports',
     settings: 'Settings',
     login: 'Login',
-    register: 'Register',
-    logout: 'Logout',
+    register: 'Sign Up',
+    logout: 'Log Out',
     welcome: 'Welcome',
     overview: 'Financial Overview',
     totalBalance: 'Total Balance',
@@ -95,12 +116,34 @@ const translations = {
     language: 'Language',
     profile: 'Profile',
     notifications: 'Notifications',
+    add: 'Add',
+    update: 'Update',
+    name: 'Name',
+    email: 'Email',
+    password: 'Password',
+    confirmPassword: 'Confirm Password',
+    descriptionToday: 'Monitor your financial condition today.',
+    totalRecordedTransactions: 'Total Recorded Transactions',
+    noTransactions: 'No transactions yet.',
+    all: 'All',
+    monthly: 'Monthly',
+    yearly: 'Yearly',
+    target: 'Target',
+    collected: 'Collected',
+    remaining: 'Remaining',
+    progress: 'Progress',
+    currency: 'Currency',
+    applicationLanguage: 'Application Language',
+    saveProfile: 'Save Profile',
+    account: 'Account',
+    welcomeBack: 'Welcome back',
   },
 }
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguage] = useState(() => {
-    return localStorage.getItem('aturuang-language') || 'ID'
+  const [language, setLanguageState] = useState(() => {
+    const saved = localStorage.getItem('aturuang-language')
+    return saved?.toUpperCase() === 'EN' ? 'EN' : 'ID'
   })
 
   useEffect(() => {
@@ -109,23 +152,27 @@ export const LanguageProvider = ({ children }) => {
       language === 'ID' ? 'id' : 'en'
   }, [language])
 
-  const toggleLanguage = () => {
-    setLanguage((current) => current === 'ID' ? 'EN' : 'ID')
-  }
+  const setLanguage = (newLanguage) => {
+    const normalized = String(newLanguage).toUpperCase()
 
-  const changeLanguage = (newLanguage) => {
-    if (translations[newLanguage]) {
-      setLanguage(newLanguage)
+    if (normalized === 'ID' || normalized === 'EN') {
+      setLanguageState(normalized)
     }
   }
 
+  const toggleLanguage = () => {
+    setLanguageState((current) =>
+      current === 'ID' ? 'EN' : 'ID'
+    )
+  }
+
   const t = (key) => {
-    return translations[language]?.[key] || key
+    return translations[language]?.[key] ?? key
   }
 
   const value = {
     language,
-    setLanguage: changeLanguage,
+    setLanguage,
     toggleLanguage,
     t,
     isEnglish: language === 'EN',
