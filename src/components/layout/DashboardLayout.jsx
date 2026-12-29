@@ -12,6 +12,8 @@ const DashboardLayout = ({ children }) => {
   const location = useLocation()
   const { language, t } = useLanguage()
 
+  const isEnglish = language === 'EN'
+
   const navigation = [
     { path: '/dashboard', key: 'dashboard' },
     { path: '/transactions', key: 'transactions' },
@@ -22,43 +24,35 @@ const DashboardLayout = ({ children }) => {
     { path: '/settings', key: 'settings' },
   ]
 
-  const currentPage =
-    navigation.find((item) => item.path === location.pathname)
+  const currentPage = navigation.find(
+    (item) => item.path === location.pathname
+  )
 
   const pageTitle = currentPage
     ? t(currentPage.key)
-    : language === 'en'
-      ? 'Dashboard'
-      : 'Dashboard'
+    : 'Dashboard'
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 lg:flex">
-
-      {/* SIDEBAR */}
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
 
-      {/* MAIN CONTENT */}
       <main className="min-w-0 flex-1">
-
-        {/* NAVBAR */}
         <Navbar
           title={pageTitle}
           onMenuClick={() => setSidebarOpen(true)}
         />
 
-        {/* PAGE CONTENT */}
         <div className="mx-auto w-full max-w-7xl p-5 md:p-8">
           {children}
         </div>
 
-        {/* FOOTER */}
         <footer className="px-5 pb-6 text-center text-xs text-slate-400">
-          © {new Date().getFullYear()} AturUang. All rights reserved.
+          © {new Date().getFullYear()} AturUang.{' '}
+          {isEnglish ? 'All rights reserved.' : 'Hak cipta dilindungi.'}
         </footer>
-
       </main>
     </div>
   )
