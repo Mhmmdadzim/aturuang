@@ -17,6 +17,7 @@ import Categories from '../pages/Categories'
 import Reports from '../pages/Reports'
 import Settings from '../pages/Settings'
 import SavingsGoals from '../pages/SavingsGoals'
+import SavingsCalculator from '../components/savings/SavingsCalculator'
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth()
@@ -53,7 +54,6 @@ const PublicRoute = ({ children }) => {
 const AppRoutes = () => {
   return (
     <Routes>
-      {/* LANDING PAGE */}
       <Route
         path="/"
         element={
@@ -63,7 +63,6 @@ const AppRoutes = () => {
         }
       />
 
-      {/* LOGIN */}
       <Route
         path="/login"
         element={
@@ -73,7 +72,6 @@ const AppRoutes = () => {
         }
       />
 
-      {/* REGISTER */}
       <Route
         path="/register"
         element={
@@ -83,7 +81,6 @@ const AppRoutes = () => {
         }
       />
 
-      {/* FORGOT PASSWORD */}
       <Route
         path="/forgot-password"
         element={
@@ -93,13 +90,8 @@ const AppRoutes = () => {
         }
       />
 
-      {/* RESET PASSWORD */}
-      <Route
-        path="/reset-password"
-        element={<ResetPassword />}
-      />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* DASHBOARD */}
       <Route
         path="/dashboard"
         element={
@@ -109,7 +101,6 @@ const AppRoutes = () => {
         }
       />
 
-      {/* TRANSACTIONS */}
       <Route
         path="/transactions"
         element={
@@ -119,7 +110,6 @@ const AppRoutes = () => {
         }
       />
 
-      {/* BUDGETS */}
       <Route
         path="/budgets"
         element={
@@ -129,7 +119,6 @@ const AppRoutes = () => {
         }
       />
 
-      {/* CATEGORIES */}
       <Route
         path="/categories"
         element={
@@ -139,7 +128,6 @@ const AppRoutes = () => {
         }
       />
 
-      {/* SAVINGS */}
       <Route
         path="/savings"
         element={
@@ -149,7 +137,15 @@ const AppRoutes = () => {
         }
       />
 
-      {/* REPORTS */}
+      <Route
+        path="/savings-calculator"
+        element={
+          <ProtectedRoute>
+            <SavingsCalculator />
+          </ProtectedRoute>
+        }
+      />
+
       <Route
         path="/reports"
         element={
@@ -159,7 +155,6 @@ const AppRoutes = () => {
         }
       />
 
-      {/* SETTINGS */}
       <Route
         path="/settings"
         element={
@@ -169,11 +164,7 @@ const AppRoutes = () => {
         }
       />
 
-      {/* UNKNOWN PAGE */}
-      <Route
-        path="*"
-        element={<Navigate to="/" replace />}
-      />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

@@ -7,10 +7,11 @@ import {
   PiggyBank,
   Tags,
   Target,
+  Calculator,
   ChartNoAxesCombined,
   Settings,
   X,
-  LogOut,
+  LogOut
 } from 'lucide-react'
 
 import { useAuth } from '../../context/AuthContext'
@@ -24,11 +25,12 @@ const Sidebar = ({ isOpen = false, onClose }) => {
   const isEnglish = language === 'EN'
 
   const text = {
-    dashboard: isEnglish ? 'Dashboard' : 'Dashboard',
+    dashboard: 'Dashboard',
     transactions: isEnglish ? 'Transactions' : 'Transaksi',
     budgets: isEnglish ? 'Budgets' : 'Anggaran',
     categories: isEnglish ? 'Categories' : 'Kategori',
     savings: isEnglish ? 'Savings Goals' : 'Target Tabungan',
+    calculator: isEnglish ? 'Savings Calculator' : 'Kalkulator Tabungan',
     reports: isEnglish ? 'Reports' : 'Laporan',
     mainMenu: isEnglish ? 'Main Menu' : 'Menu Utama',
     preferences: isEnglish ? 'Preferences' : 'Preferensi',
@@ -71,6 +73,11 @@ const Sidebar = ({ isOpen = false, onClose }) => {
       label: text.savings,
       path: '/savings',
       icon: Target,
+    },
+    {
+      label: text.calculator,
+      path: '/savings-calculator',
+      icon: Calculator,
     },
     {
       label: text.reports,
