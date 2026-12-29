@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Plus,
   Pencil,
@@ -11,6 +11,8 @@ import {
   CalendarDays,
   History,
   Clock,
+  CheckCircle2,
+  Calculator,
 } from 'lucide-react'
 
 import {
@@ -24,24 +26,8 @@ import {
 } from 'recharts'
 
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 import { supabase } from '../services/supabase'
-
-const formatRupiah = (value) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0)
-
-const formatDate = (value) => {
-  if (!value) return '-'
-
-  return new Date(value).toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
 
 const initialForm = {
   title: '',
@@ -50,8 +36,85 @@ const initialForm = {
   target_date: '',
 }
 
+const getCurrency = () => {
+  return localStorage.getItem('aturuang-currency') || 'IDR'
+}
+
+const formatMoney = (value, language = 'ID') => {
+  const currency = getCurrency()
+
+  return new Intl.NumberFormat(
+    language === 'EN' ? 'en-US' : 'id-ID',
+    {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }
+  ).format(Number(value) || 0)
+}
+
+const formatDate = (value, language = 'ID') => {
+  if (!value) return '-'
+
+  return new Date(value).toLocaleDateString(
+    language === 'EN' ? 'en-US' : 'id-ID',
+    {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }
+  )
+}
+
+// Menghitung jumlah bulan sampai tanggal target.
+// Jika tanggal masih dalam bulan berjalan, dihitung minimal 1 bulan.
+const getRemainingMonths = (targetDate) => {
+  if (!targetDate) return null
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const deadline = new Date(`${targetDate}T00:00:00`)
+
+  if (deadline < today) return 0
+
+  let months =
+    (deadline.getFullYear() - today.getFullYear()) * 12 +
+    deadline.getMonth() -
+    today.getMonth()
+
+  if (deadline.getDate() > today.getDate()) {
+    months += 1
+  }
+
+  return Math.max(1, months)
+}
+
+const getMonthlyRecommendation = (goal) => {
+  const target = Number(goal.target_amount || 0)
+  const saved = Number(goal.current_amount || 0)
+
+  if (!goal.target_date || target <= saved) {
+    return null
+  }
+
+  const months = getRemainingMonths(goal.target_date)
+
+  if (months === null || months === 0) {
+    return null
+  }
+
+  const remaining = target - saved
+
+  return {
+    months,
+    amount: Math.ceil(remaining / months),
+  }
+}
+
 const SavingsGoals = () => {
   const { user } = useAuth()
+  const { isEnglish } = useLanguage()
 
   const [goals, setGoals] = useState([])
   const [contributions, setContributions] = useState([])
@@ -70,7 +133,153 @@ const SavingsGoals = () => {
   const [form, setForm] = useState(initialForm)
   const [contributionAmount, setContributionAmount] = useState('')
 
-  // AMBIL TARGET DAN RIWAYAT SETORAN
+  const currency = getCurrency()
+
+  const money = (value) => formatMoney(value, isEnglish ? 'EN' : 'ID')
+
+  const date = (value) => formatDate(value, isEnglish ? 'EN' : 'ID')
+
+  const text = {
+    title: isEnglish ? 'Savings Goals' : 'Target Tabungan',
+    subtitle: isEnglish
+      ? 'Achieve your financial goals with a savings plan.'
+      : 'Wujudkan tujuan finansialmu dengan perencanaan tabungan.',
+    addGoal: isEnglish ? 'Add Goal' : 'Tambah Target',
+    totalTarget: isEnglish ? 'Total Goals' : 'Total Target',
+    totalSaved: isEnglish ? 'Total Saved' : 'Total Terkumpul',
+    overallTarget: isEnglish ? 'Overall Progress' : 'Target Keseluruhan',
+    overallProgress: isEnglish
+      ? 'Overall Savings Progress'
+      : 'Progres Tabungan Keseluruhan',
+    accumulated: isEnglish
+      ? 'Accumulated savings across all goals.'
+      : 'Akumulasi seluruh target tabungan.',
+    chartTitle: isEnglish
+      ? 'Savings Growth Chart'
+      : 'Grafik Perkembangan Tabungan',
+    chartSubtitle: isEnglish
+      ? 'Total contributions over the last 6 months.'
+      : 'Total setoran tabungan selama 6 bulan terakhir.',
+    periodTotal: isEnglish
+      ? 'Total Contributions This Period'
+      : 'Total Setoran Periode Ini',
+    noContributions: isEnglish
+      ? 'No contributions yet'
+      : 'Belum ada data setoran',
+    addToChart: isEnglish
+      ? 'Add savings to see your progress chart.'
+      : 'Tambahkan saldo tabungan untuk melihat perkembangan grafik.',
+    goalList: isEnglish ? 'Savings Goals List' : 'Daftar Target Tabungan',
+    goalListSubtitle: isEnglish
+      ? 'Manage your goals and track each savings progress.'
+      : 'Kelola target dan pantau perkembangan setiap tabungan.',
+    noGoals: isEnglish
+      ? 'No savings goals yet'
+      : 'Belum ada target tabungan',
+    startGoal: isEnglish
+      ? 'Create a goal to start planning your savings.'
+      : 'Mulai buat target untuk merencanakan tabunganmu.',
+    noDeadline: isEnglish ? 'No deadline' : 'Tanpa batas tanggal',
+    edit: isEnglish ? 'Edit goal' : 'Edit target',
+    delete: isEnglish ? 'Delete goal' : 'Hapus target',
+    saved: isEnglish ? 'Already saved' : 'Sudah terkumpul',
+    target: isEnglish ? 'Target' : 'Target',
+    remaining: isEnglish ? 'Remaining' : 'Sisa',
+    addBalance: isEnglish ? 'Add Savings' : 'Tambah Saldo Tabungan',
+    achieved: isEnglish ? 'Goal Achieved' : 'Target Tercapai',
+    congratulations: isEnglish
+      ? 'Congratulations! Your savings goal has been achieved.'
+      : 'Selamat! Target tabungan berhasil tercapai.',
+    monthlyPlan: isEnglish
+      ? 'Recommended Monthly Savings'
+      : 'Rekomendasi Tabungan Per Bulan',
+    monthlyNote: isEnglish
+      ? 'Save this amount every month to reach your goal on time.'
+      : 'Sisihkan nominal ini setiap bulan agar target tercapai tepat waktu.',
+    deadlinePassed: isEnglish
+      ? 'Deadline has passed. Update your target date.'
+      : 'Tenggat sudah lewat. Perbarui tanggal target.',
+    monthsLeft: isEnglish ? 'months remaining' : 'bulan tersisa',
+    history: isEnglish ? 'Contribution History' : 'Riwayat Setoran',
+    noHistory: isEnglish
+      ? 'No contribution history. Add savings to start recording.'
+      : 'Belum ada riwayat setoran. Tambahkan saldo untuk mulai mencatat tabungan.',
+    contribution: isEnglish ? 'Savings contribution' : 'Setoran tabungan',
+    loading: isEnglish ? 'Loading savings goals...' : 'Memuat target tabungan...',
+    addTitle: isEnglish ? 'Add Savings Goal' : 'Tambah Target Tabungan',
+    editTitle: isEnglish ? 'Edit Savings Goal' : 'Edit Target Tabungan',
+    name: isEnglish ? 'Goal Name' : 'Nama Target',
+    targetAmount: isEnglish ? 'Target Amount' : 'Nominal Target',
+    currentAmount: isEnglish
+      ? 'Amount Already Saved'
+      : 'Jumlah Sudah Ditabung',
+    deadline: isEnglish ? 'Target Date (Optional)' : 'Tanggal Target (Opsional)',
+    optional: isEnglish
+      ? 'Leave empty if there is no deadline.'
+      : 'Kosongkan jika tidak memiliki tenggat waktu.',
+    editNote: isEnglish
+      ? 'Changing this amount does not create a new contribution history. Use Add Savings to record a contribution.'
+      : 'Mengubah angka ini tidak membuat riwayat setoran baru. Gunakan tombol Tambah Saldo untuk mencatat setoran.',
+    cancel: isEnglish ? 'Cancel' : 'Batal',
+    save: isEnglish ? 'Save' : 'Simpan',
+    saving: isEnglish ? 'Saving...' : 'Menyimpan...',
+    addContribution: isEnglish
+      ? 'Add Savings'
+      : 'Tambah Saldo Tabungan',
+    currentBalance: isEnglish ? 'Current Balance' : 'Saldo Saat Ini',
+    additionalAmount: isEnglish
+      ? 'Additional Amount'
+      : 'Nominal Tambahan',
+    example: isEnglish ? 'Example' : 'Contoh',
+    invalidName: isEnglish
+      ? 'Goal name is required.'
+      : 'Nama target tabungan wajib diisi.',
+    invalidTarget: isEnglish
+      ? 'Target amount must be greater than zero.'
+      : 'Nominal target harus lebih dari nol.',
+    invalidSaved: isEnglish
+      ? 'Saved amount cannot be negative.'
+      : 'Jumlah tabungan tidak boleh negatif.',
+    exceedsTarget: isEnglish
+      ? 'Saved amount cannot exceed the target.'
+      : 'Jumlah tabungan tidak boleh melebihi target.',
+    invalidContribution: isEnglish
+      ? 'Additional amount must be greater than zero.'
+      : 'Nominal tambahan harus lebih dari nol.',
+    successAdd: isEnglish
+      ? 'Savings goal successfully added.'
+      : 'Target tabungan berhasil ditambahkan.',
+    successUpdate: isEnglish
+      ? 'Savings goal successfully updated.'
+      : 'Target tabungan berhasil diperbarui.',
+    successDelete: isEnglish
+      ? 'Savings goal successfully deleted.'
+      : 'Target tabungan berhasil dihapus.',
+    confirmDelete: isEnglish
+      ? 'Are you sure you want to delete this goal and its contribution history?'
+      : 'Yakin ingin menghapus target tabungan ini beserta riwayat setorannya?',
+    confirmAmount: isEnglish
+      ? 'Savings contribution saved successfully.'
+      : 'Setoran tabungan berhasil disimpan dan dicatat.',
+    errorFetch: isEnglish
+      ? 'Failed to load savings goals and history.'
+      : 'Gagal mengambil data target dan riwayat tabungan.',
+    errorSave: isEnglish
+      ? 'Failed to save savings goal.'
+      : 'Gagal menyimpan target tabungan.',
+    errorContribution: isEnglish
+      ? 'Failed to add savings.'
+      : 'Gagal menambahkan saldo tabungan.',
+    errorDelete: isEnglish
+      ? 'Failed to delete savings goal.'
+      : 'Gagal menghapus target tabungan.',
+    noData: isEnglish ? 'No data' : 'Tidak ada data',
+    totalContribution: isEnglish
+      ? 'Total Contributions'
+      : 'Total Setoran',
+    month: isEnglish ? 'Month' : 'Bulan',
+  }
+
   const fetchData = async () => {
     if (!user?.id) {
       setLoading(false)
@@ -102,9 +311,7 @@ const SavingsGoals = () => {
       setContributions(contributionsResult.data || [])
     } catch (err) {
       console.error(err)
-      setError(
-        err.message || 'Gagal mengambil data target dan riwayat tabungan.'
-      )
+      setError(err.message || text.errorFetch)
     } finally {
       setLoading(false)
     }
@@ -114,7 +321,6 @@ const SavingsGoals = () => {
     fetchData()
   }, [user?.id])
 
-  // MODAL TAMBAH TARGET
   const openAddModal = () => {
     setEditingId(null)
     setForm(initialForm)
@@ -123,7 +329,6 @@ const SavingsGoals = () => {
     setShowModal(true)
   }
 
-  // MODAL EDIT TARGET
   const openEditModal = (goal) => {
     setEditingId(goal.id)
 
@@ -139,7 +344,6 @@ const SavingsGoals = () => {
     setShowModal(true)
   }
 
-  // SIMPAN TARGET
   const handleSubmit = async (event) => {
     event.preventDefault()
 
@@ -149,22 +353,22 @@ const SavingsGoals = () => {
     const current = Number(form.current_amount)
 
     if (!form.title.trim()) {
-      setError('Nama target tabungan wajib diisi.')
+      setError(text.invalidName)
       return
     }
 
     if (!Number.isFinite(target) || target <= 0) {
-      setError('Nominal target harus lebih dari nol.')
+      setError(text.invalidTarget)
       return
     }
 
     if (!Number.isFinite(current) || current < 0) {
-      setError('Jumlah tabungan tidak boleh negatif.')
+      setError(text.invalidSaved)
       return
     }
 
     if (current > target) {
-      setError('Jumlah tabungan tidak boleh melebihi target.')
+      setError(text.exceedsTarget)
       return
     }
 
@@ -203,22 +407,17 @@ const SavingsGoals = () => {
       setEditingId(null)
       setForm(initialForm)
 
-      setSuccess(
-        wasEditing
-          ? 'Target tabungan berhasil diperbarui.'
-          : 'Target tabungan berhasil ditambahkan.'
-      )
+      setSuccess(wasEditing ? text.successUpdate : text.successAdd)
 
       await fetchData()
     } catch (err) {
       console.error(err)
-      setError(err.message || 'Gagal menyimpan target tabungan.')
+      setError(err.message || text.errorSave)
     } finally {
       setSaving(false)
     }
   }
 
-  // MODAL TAMBAH SALDO
   const openContributionModal = (goal) => {
     setSelectedGoal(goal)
     setContributionAmount('')
@@ -227,7 +426,6 @@ const SavingsGoals = () => {
     setShowContributionModal(true)
   }
 
-  // TAMBAH SALDO DAN SIMPAN RIWAYAT
   const handleAddContribution = async (event) => {
     event.preventDefault()
 
@@ -236,7 +434,7 @@ const SavingsGoals = () => {
     const amount = Number(contributionAmount)
 
     if (!Number.isFinite(amount) || amount <= 0) {
-      setError('Nominal tambahan harus lebih dari nol.')
+      setError(text.invalidContribution)
       return
     }
 
@@ -260,13 +458,12 @@ const SavingsGoals = () => {
 
       if (newAmount > targetAmount) {
         throw new Error(
-          `Nominal melebihi sisa target ${formatRupiah(
+          `${isEnglish ? 'Amount exceeds remaining target' : 'Nominal melebihi sisa target'} ${money(
             targetAmount - currentAmount
           )}.`
         )
       }
 
-      // SIMPAN RIWAYAT SETORAN
       const { data: newContribution, error: insertError } = await supabase
         .from('savings_contributions')
         .insert({
@@ -279,7 +476,6 @@ const SavingsGoals = () => {
 
       if (insertError) throw insertError
 
-      // PERBARUI SALDO TARGET
       const { error: updateError } = await supabase
         .from('savings_goals')
         .update({
@@ -301,25 +497,19 @@ const SavingsGoals = () => {
       setShowContributionModal(false)
       setSelectedGoal(null)
       setContributionAmount('')
-
-      setSuccess(
-        `Setoran ${formatRupiah(amount)} berhasil disimpan dan dicatat.`
-      )
+      setSuccess(`${text.confirmAmount} ${money(amount)}`)
 
       await fetchData()
     } catch (err) {
       console.error(err)
-      setError(err.message || 'Gagal menambahkan saldo tabungan.')
+      setError(err.message || text.errorContribution)
     } finally {
       setSaving(false)
     }
   }
 
-  // HAPUS TARGET
   const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      'Yakin ingin menghapus target tabungan ini beserta riwayat setorannya?'
-    )
+    const confirmed = window.confirm(text.confirmDelete)
 
     if (!confirmed || !user?.id) return
 
@@ -335,15 +525,14 @@ const SavingsGoals = () => {
 
       if (error) throw error
 
-      setSuccess('Target tabungan berhasil dihapus.')
+      setSuccess(text.successDelete)
       await fetchData()
     } catch (err) {
       console.error(err)
-      setError(err.message || 'Gagal menghapus target tabungan.')
+      setError(err.message || text.errorDelete)
     }
   }
 
-  // RINGKASAN
   const totalTarget = goals.reduce(
     (sum, goal) => sum + Number(goal.target_amount || 0),
     0
@@ -369,38 +558,37 @@ const SavingsGoals = () => {
     )
   }
 
-  // RIWAYAT PER TARGET
   const getGoalContributions = (goalId) =>
     contributions.filter((item) => item.goal_id === goalId)
 
-  // DATA GRAFIK SETORAN 6 BULAN TERAKHIR
-  const monthlyChartData = (() => {
+  const monthlyChartData = useMemo(() => {
     const now = new Date()
 
     const months = Array.from({ length: 6 }, (_, index) => {
-      const date = new Date(
+      const monthDate = new Date(
         now.getFullYear(),
         now.getMonth() - 5 + index,
         1
       )
 
       return {
-        year: date.getFullYear(),
-        month: date.getMonth(),
-        label: date.toLocaleDateString('id-ID', {
-          month: 'short',
-        }),
+        year: monthDate.getFullYear(),
+        month: monthDate.getMonth(),
+        label: monthDate.toLocaleDateString(
+          isEnglish ? 'en-US' : 'id-ID',
+          { month: 'short' }
+        ),
         amount: 0,
       }
     })
 
     contributions.forEach((item) => {
-      const date = new Date(item.created_at)
+      const contributionDate = new Date(item.created_at)
 
       const monthData = months.find(
         (month) =>
-          month.year === date.getFullYear() &&
-          month.month === date.getMonth()
+          month.year === contributionDate.getFullYear() &&
+          month.month === contributionDate.getMonth()
       )
 
       if (monthData) {
@@ -409,7 +597,7 @@ const SavingsGoals = () => {
     })
 
     return months
-  })()
+  }, [contributions, isEnglish])
 
   const totalMonthlyContributions = monthlyChartData.reduce(
     (sum, month) => sum + month.amount,
@@ -419,9 +607,7 @@ const SavingsGoals = () => {
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <p className="text-sm text-slate-500">
-          Memuat target tabungan...
-        </p>
+        <p className="text-sm text-slate-500">{text.loading}</p>
       </div>
     )
   }
@@ -432,11 +618,11 @@ const SavingsGoals = () => {
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Target Tabungan
+            {text.title}
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Wujudkan tujuan finansialmu dengan perencanaan tabungan.
+            {text.subtitle}
           </p>
         </div>
 
@@ -445,11 +631,11 @@ const SavingsGoals = () => {
           className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-200 hover:bg-blue-700"
         >
           <Plus size={18} />
-          Tambah Target
+          {text.addGoal}
         </button>
       </section>
 
-      {/* NOTIFIKASI */}
+      {/* NOTIFICATIONS */}
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
           {error}
@@ -462,40 +648,40 @@ const SavingsGoals = () => {
         </div>
       )}
 
-      {/* RINGKASAN */}
+      {/* SUMMARY */}
       <section className="grid gap-4 md:grid-cols-3">
         <SummaryCard
-          title="Total Target"
-          amount={formatRupiah(totalTarget)}
+          title={text.totalTarget}
+          amount={money(totalTarget)}
           icon={Target}
           color="blue"
         />
 
         <SummaryCard
-          title="Total Terkumpul"
-          amount={formatRupiah(totalSaved)}
+          title={text.totalSaved}
+          amount={money(totalSaved)}
           icon={Wallet}
           color="green"
         />
 
         <SummaryCard
-          title="Target Keseluruhan"
+          title={text.overallTarget}
           amount={`${overallProgress.toFixed(1)}%`}
           icon={TrendingUp}
           color="purple"
         />
       </section>
 
-      {/* PROGRES KESELURUHAN */}
+      {/* OVERALL PROGRESS */}
       <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <h2 className="font-bold text-slate-800">
-              Progres Tabungan Keseluruhan
+              {text.overallProgress}
             </h2>
 
             <p className="mt-1 text-xs text-slate-400">
-              Akumulasi seluruh target tabungan.
+              {text.accumulated}
             </p>
           </div>
 
@@ -512,31 +698,31 @@ const SavingsGoals = () => {
         </div>
 
         <div className="mt-3 flex justify-between text-xs text-slate-400">
-          <span>{formatRupiah(totalSaved)}</span>
-          <span>{formatRupiah(totalTarget)}</span>
+          <span>{money(totalSaved)}</span>
+          <span>{money(totalTarget)}</span>
         </div>
       </section>
 
-      {/* GRAFIK PERKEMBANGAN TABUNGAN */}
+      {/* CONTRIBUTION CHART */}
       <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
         <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
             <h2 className="font-bold text-slate-800">
-              Grafik Perkembangan Tabungan
+              {text.chartTitle}
             </h2>
 
             <p className="mt-1 text-xs text-slate-400">
-              Total setoran tabungan selama 6 bulan terakhir.
+              {text.chartSubtitle}
             </p>
           </div>
 
           <div className="sm:text-right">
             <p className="text-xs text-slate-400">
-              Total Setoran Periode Ini
+              {text.periodTotal}
             </p>
 
             <p className="mt-1 font-bold text-blue-600">
-              {formatRupiah(totalMonthlyContributions)}
+              {money(totalMonthlyContributions)}
             </p>
           </div>
         </div>
@@ -546,11 +732,11 @@ const SavingsGoals = () => {
             <TrendingUp size={36} className="mb-3 text-slate-300" />
 
             <p className="font-semibold text-slate-600">
-              Belum ada data setoran
+              {text.noContributions}
             </p>
 
             <p className="mt-1 text-sm text-slate-400">
-              Tambahkan saldo tabungan untuk melihat perkembangan grafik.
+              {text.addToChart}
             </p>
           </div>
         ) : (
@@ -584,19 +770,24 @@ const SavingsGoals = () => {
                   width={75}
                   tick={{ fill: '#94A3B8', fontSize: 11 }}
                   tickFormatter={(value) =>
-                    new Intl.NumberFormat('id-ID', {
-                      notation: 'compact',
-                      maximumFractionDigits: 1,
-                    }).format(value)
+                    new Intl.NumberFormat(
+                      isEnglish ? 'en-US' : 'id-ID',
+                      {
+                        notation: 'compact',
+                        maximumFractionDigits: 1,
+                      }
+                    ).format(value)
                   }
                 />
 
                 <Tooltip
                   formatter={(value) => [
-                    formatRupiah(value),
-                    'Total Setoran',
+                    money(value),
+                    text.totalContribution,
                   ]}
-                  labelFormatter={(label) => `Bulan ${label}`}
+                  labelFormatter={(label) =>
+                    `${text.month} ${label}`
+                  }
                   contentStyle={{
                     borderRadius: '12px',
                     border: '1px solid #E2E8F0',
@@ -606,7 +797,7 @@ const SavingsGoals = () => {
 
                 <Bar
                   dataKey="amount"
-                  name="Total Setoran"
+                  name={text.totalContribution}
                   fill="#2563EB"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={48}
@@ -617,15 +808,15 @@ const SavingsGoals = () => {
         )}
       </section>
 
-      {/* DAFTAR TARGET */}
+      {/* GOAL LIST */}
       <section>
         <div className="mb-4">
           <h2 className="font-bold text-slate-800">
-            Daftar Target Tabungan
+            {text.goalList}
           </h2>
 
           <p className="mt-1 text-xs text-slate-400">
-            Kelola target dan pantau perkembangan setiap tabungan.
+            {text.goalListSubtitle}
           </p>
         </div>
 
@@ -637,11 +828,11 @@ const SavingsGoals = () => {
             />
 
             <p className="font-semibold text-slate-600">
-              Belum ada target tabungan
+              {text.noGoals}
             </p>
 
             <p className="mt-1 text-sm text-slate-400">
-              Mulai buat target untuk merencanakan tabunganmu.
+              {text.startGoal}
             </p>
           </div>
         ) : (
@@ -649,9 +840,15 @@ const SavingsGoals = () => {
             {goals.map((goal) => {
               const progress = getProgress(goal)
 
-              const remaining =
-                Number(goal.target_amount) -
-                Number(goal.current_amount || 0)
+              const target = Number(goal.target_amount || 0)
+              const saved = Number(goal.current_amount || 0)
+              const remaining = Math.max(0, target - saved)
+
+              const achieved = saved >= target
+              const recommendation = getMonthlyRecommendation(goal)
+              const monthsRemaining = goal.target_date
+                ? getRemainingMonths(goal.target_date)
+                : null
 
               const goalHistory = getGoalContributions(goal.id)
 
@@ -660,7 +857,7 @@ const SavingsGoals = () => {
                   key={goal.id}
                   className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"
                 >
-                  {/* HEADER KARTU */}
+                  {/* GOAL HEADER */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -676,8 +873,8 @@ const SavingsGoals = () => {
                           <CalendarDays size={13} />
 
                           {goal.target_date
-                            ? formatDate(`${goal.target_date}T00:00:00`)
-                            : 'Tanpa batas tanggal'}
+                            ? date(`${goal.target_date}T00:00:00`)
+                            : text.noDeadline}
                         </p>
                       </div>
                     </div>
@@ -686,7 +883,7 @@ const SavingsGoals = () => {
                       <button
                         onClick={() => openEditModal(goal)}
                         className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                        title="Edit target"
+                        title={text.edit}
                       >
                         <Pencil size={17} />
                       </button>
@@ -694,22 +891,22 @@ const SavingsGoals = () => {
                       <button
                         onClick={() => handleDelete(goal.id)}
                         className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                        title="Hapus target"
+                        title={text.delete}
                       >
                         <Trash2 size={17} />
                       </button>
                     </div>
                   </div>
 
-                  {/* SALDO */}
+                  {/* SAVED AMOUNT */}
                   <div className="mt-6 flex items-end justify-between">
                     <div>
                       <p className="text-xs text-slate-400">
-                        Sudah terkumpul
+                        {text.saved}
                       </p>
 
                       <p className="mt-1 text-lg font-bold text-slate-800">
-                        {formatRupiah(goal.current_amount)}
+                        {money(saved)}
                       </p>
                     </div>
 
@@ -718,50 +915,102 @@ const SavingsGoals = () => {
                     </p>
                   </div>
 
-                  {/* PROGRES */}
+                  {/* PROGRESS BAR */}
                   <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-blue-600 transition-all"
+                      className={`h-full rounded-full transition-all ${
+                        achieved ? 'bg-green-500' : 'bg-blue-600'
+                      }`}
                       style={{ width: `${progress}%` }}
                     />
                   </div>
 
-                  {/* SISA TARGET */}
+                  {/* REMAINING AMOUNT */}
                   <div className="mt-4 flex justify-between gap-3 text-xs">
                     <span className="text-slate-400">
-                      Target: {formatRupiah(goal.target_amount)}
+                      {text.target}: {money(target)}
                     </span>
 
                     <span className="font-semibold text-green-600">
-                      Sisa: {formatRupiah(remaining)}
+                      {text.remaining}: {money(remaining)}
                     </span>
                   </div>
 
-                  {/* TOMBOL TAMBAH SALDO */}
-                  <button
-                    onClick={() => openContributionModal(goal)}
-                    disabled={remaining <= 0}
-                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-600 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Plus size={17} />
-                    {remaining <= 0
-                      ? 'Target Tercapai'
-                      : 'Tambah Saldo Tabungan'}
-                  </button>
+                  {/* ACHIEVED STATUS */}
+                  {achieved ? (
+                    <div className="mt-5 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
+                      <CheckCircle2
+                        size={24}
+                        className="shrink-0 text-green-600"
+                      />
 
-                  {progress >= 100 && (
-                    <p className="mt-3 rounded-lg bg-green-50 p-2 text-xs font-semibold text-green-700">
-                      Selamat! Target tabungan berhasil tercapai.
-                    </p>
+                      <div>
+                        <p className="font-bold text-green-700">
+                          {text.achieved}
+                        </p>
+
+                        <p className="mt-1 text-xs text-green-600">
+                          {text.congratulations}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* MONTHLY RECOMMENDATION */}
+                      {recommendation && (
+                        <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4">
+                          <div className="flex items-center gap-2 text-blue-700">
+                            <Calculator size={18} />
+
+                            <p className="text-sm font-bold">
+                              {text.monthlyPlan}
+                            </p>
+                          </div>
+
+                          <p className="mt-2 text-xl font-bold text-blue-700">
+                            {money(recommendation.amount)}
+                            <span className="ml-1 text-xs font-medium">
+                              / {isEnglish ? 'month' : 'bulan'}
+                            </span>
+                          </p>
+
+                          <p className="mt-1 text-xs text-blue-600">
+                            {text.monthlyNote}
+                          </p>
+
+                          <p className="mt-2 text-xs text-blue-500">
+                            {recommendation.months} {text.monthsLeft}
+                          </p>
+                        </div>
+                      )}
+
+                      {goal.target_date && monthsRemaining === 0 && (
+                        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-700">
+                          {text.deadlinePassed}
+                        </div>
+                      )}
+
+                      {/* ADD SAVINGS BUTTON */}
+                      <button
+                        onClick={() => openContributionModal(goal)}
+                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-600 transition hover:bg-blue-100"
+                      >
+                        <Plus size={17} />
+                        {text.addBalance}
+                      </button>
+                    </>
                   )}
 
-                  {/* RIWAYAT SETORAN */}
+                  {/* CONTRIBUTION HISTORY */}
                   <div className="mt-5 border-t border-slate-100 pt-4">
                     <div className="mb-3 flex items-center gap-2">
-                      <History size={17} className="text-blue-600" />
+                      <History
+                        size={17}
+                        className="text-blue-600"
+                      />
 
                       <h4 className="text-sm font-bold text-slate-800">
-                        Riwayat Setoran
+                        {text.history}
                       </h4>
 
                       <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-600">
@@ -771,7 +1020,7 @@ const SavingsGoals = () => {
 
                     {goalHistory.length === 0 ? (
                       <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-400">
-                        Belum ada riwayat setoran. Tambahkan saldo untuk mulai mencatat tabungan.
+                        {text.noHistory}
                       </p>
                     ) : (
                       <div className="max-h-48 space-y-2 overflow-y-auto">
@@ -787,18 +1036,18 @@ const SavingsGoals = () => {
 
                               <div className="min-w-0">
                                 <p className="text-sm font-semibold text-slate-700">
-                                  Setoran tabungan
+                                  {text.contribution}
                                 </p>
 
                                 <p className="flex items-center gap-1 text-xs text-slate-400">
                                   <Clock size={11} />
-                                  {formatDate(item.created_at)}
+                                  {date(item.created_at)}
                                 </p>
                               </div>
                             </div>
 
                             <p className="shrink-0 text-sm font-bold text-green-600">
-                              +{formatRupiah(item.amount)}
+                              +{money(item.amount)}
                             </p>
                           </div>
                         ))}
@@ -812,15 +1061,13 @@ const SavingsGoals = () => {
         )}
       </section>
 
-      {/* MODAL TAMBAH / EDIT TARGET */}
+      {/* ADD / EDIT GOAL MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4">
+          <div className="my-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-6 flex items-center justify-between">
               <h2 className="text-lg font-bold text-slate-800">
-                {editingId
-                  ? 'Edit Target Tabungan'
-                  : 'Tambah Target Tabungan'}
+                {editingId ? text.editTitle : text.addTitle}
               </h2>
 
               <button
@@ -834,7 +1081,7 @@ const SavingsGoals = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Nama Target
+                  {text.name}
                 </label>
 
                 <input
@@ -846,14 +1093,16 @@ const SavingsGoals = () => {
                       title: event.target.value,
                     })
                   }
-                  placeholder="Contoh: Beli Laptop"
+                  placeholder={
+                    isEnglish ? 'Example: Buy a Laptop' : 'Contoh: Beli Laptop'
+                  }
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Nominal Target (Rp)
+                  {text.targetAmount} ({currency})
                 </label>
 
                 <input
@@ -868,14 +1117,14 @@ const SavingsGoals = () => {
                       target_amount: event.target.value,
                     })
                   }
-                  placeholder="Contoh: 10000000"
+                  placeholder={`${text.example}: 10000000`}
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Jumlah Sudah Ditabung (Rp)
+                  {text.currentAmount} ({currency})
                 </label>
 
                 <input
@@ -890,24 +1139,25 @@ const SavingsGoals = () => {
                       current_amount: event.target.value,
                     })
                   }
-                  placeholder="Contoh: 2000000"
+                  placeholder={`${text.example}: 2000000`}
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 />
 
                 {editingId && (
                   <p className="mt-1 text-xs text-slate-400">
-                    Mengubah angka ini tidak membuat riwayat setoran baru. Gunakan tombol Tambah Saldo untuk mencatat setoran.
+                    {text.editNote}
                   </p>
                 )}
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Tanggal Target
+                  {text.deadline}
                 </label>
 
                 <input
                   type="date"
+                  min={new Date().toISOString().split('T')[0]}
                   value={form.target_date}
                   onChange={(event) =>
                     setForm({
@@ -917,6 +1167,10 @@ const SavingsGoals = () => {
                   }
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 />
+
+                <p className="mt-1 text-xs text-slate-400">
+                  {text.optional}
+                </p>
               </div>
 
               <div className="flex gap-3 pt-2">
@@ -925,7 +1179,7 @@ const SavingsGoals = () => {
                   onClick={() => setShowModal(false)}
                   className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
                 >
-                  Batal
+                  {text.cancel}
                 </button>
 
                 <button
@@ -933,7 +1187,7 @@ const SavingsGoals = () => {
                   disabled={saving}
                   className="flex-1 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {saving ? 'Menyimpan...' : 'Simpan'}
+                  {saving ? text.saving : text.save}
                 </button>
               </div>
             </form>
@@ -941,14 +1195,14 @@ const SavingsGoals = () => {
         </div>
       )}
 
-      {/* MODAL TAMBAH SALDO */}
+      {/* ADD CONTRIBUTION MODAL */}
       {showContributionModal && selectedGoal && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-slate-800">
-                  Tambah Saldo Tabungan
+                  {text.addContribution}
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-500">
@@ -966,20 +1220,20 @@ const SavingsGoals = () => {
 
             <div className="mb-5 rounded-xl bg-blue-50 p-4">
               <p className="text-xs text-slate-500">
-                Saldo saat ini
+                {text.currentBalance}
               </p>
 
               <p className="mt-1 text-lg font-bold text-slate-800">
-                {formatRupiah(selectedGoal.current_amount)}
+                {money(selectedGoal.current_amount)}
               </p>
 
               <div className="mt-3 flex justify-between text-xs">
                 <span className="text-slate-500">
-                  Sisa target
+                  {text.remaining}
                 </span>
 
                 <span className="font-semibold text-blue-600">
-                  {formatRupiah(
+                  {money(
                     Number(selectedGoal.target_amount) -
                     Number(selectedGoal.current_amount || 0)
                   )}
@@ -993,7 +1247,7 @@ const SavingsGoals = () => {
             >
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Nominal Tambahan (Rp)
+                  {text.additionalAmount} ({currency})
                 </label>
 
                 <input
@@ -1006,7 +1260,7 @@ const SavingsGoals = () => {
                   onChange={(event) =>
                     setContributionAmount(event.target.value)
                   }
-                  placeholder="Contoh: 500000"
+                  placeholder={`${text.example}: 500000`}
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                 />
               </div>
@@ -1017,7 +1271,7 @@ const SavingsGoals = () => {
                   onClick={() => setShowContributionModal(false)}
                   className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
                 >
-                  Batal
+                  {text.cancel}
                 </button>
 
                 <button
@@ -1025,7 +1279,7 @@ const SavingsGoals = () => {
                   disabled={saving}
                   className="flex-1 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {saving ? 'Menyimpan...' : 'Tambah Saldo'}
+                  {saving ? text.saving : text.addBalance}
                 </button>
               </div>
             </form>
@@ -1036,7 +1290,7 @@ const SavingsGoals = () => {
   )
 }
 
-// KOMPONEN RINGKASAN
+// SUMMARY CARD
 const SummaryCard = ({ title, amount, icon: Icon, color }) => {
   const colors = {
     blue: 'bg-blue-50 text-blue-600',
