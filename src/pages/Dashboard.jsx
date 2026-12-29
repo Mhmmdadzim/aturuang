@@ -30,8 +30,8 @@ const Dashboard = () => {
       : 'Pantau kondisi keuanganmu hari ini.',
     loading: isEnglish ? 'Loading dashboard...' : 'Memuat dashboard...',
     loadError: isEnglish
-      ? 'Failed to load dashboard data.'
-      : 'Gagal memuat data dashboard.',
+      ? 'Failed to load dashboard data. Please try again.'
+      : 'Gagal memuat data dashboard. Silakan coba lagi.',
     income: isEnglish ? 'Total Income' : 'Total Pemasukan',
     expense: isEnglish ? 'Total Expenses' : 'Total Pengeluaran',
     incomeDescription: isEnglish
@@ -42,8 +42,9 @@ const Dashboard = () => {
       : 'Akumulasi seluruh pengeluaran',
     transactionTotal: isEnglish
       ? 'Total Recorded Transactions'
-      : 'Total transaksi tercatat',
+      : 'Total Transaksi Tercatat',
     transaction: isEnglish ? 'transactions' : 'transaksi',
+    user: isEnglish ? 'User' : 'Pengguna',
   }
 
   useEffect(() => {
@@ -59,22 +60,22 @@ const Dashboard = () => {
         setLoading(true)
         setError('')
 
-        const { data, error } = await supabase
+        const { data, error: fetchError } = await supabase
           .from('transactions')
           .select('id, title, type, amount, transaction_date, description')
           .eq('user_id', user.id)
           .order('transaction_date', { ascending: false })
 
-        if (error) throw error
+        if (fetchError) throw fetchError
 
         if (active) {
           setTransactions(data || [])
         }
       } catch (err) {
-        console.error('Gagal mengambil data dashboard:', err)
+        console.error('Dashboard error:', err)
 
         if (active) {
-          setError(err.message || text.loadError)
+          setError(text.loadError)
         }
       } finally {
         if (active) setLoading(false)
@@ -86,7 +87,7 @@ const Dashboard = () => {
     return () => {
       active = false
     }
-  }, [user?.id])
+  }, [user?.id, isEnglish])
 
   const income = transactions
     .filter((item) => item.type === 'income')
@@ -101,7 +102,7 @@ const Dashboard = () => {
   const displayName =
     user?.user_metadata?.full_name ||
     user?.email?.split('@')[0] ||
-    (isEnglish ? 'User' : 'Pengguna')
+    text.user
 
   const chartData = Array.from({ length: 6 }, (_, index) => {
     const date = new Date()
@@ -161,7 +162,6 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-7">
-      {/* HEADER */}
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-sm text-slate-500">
@@ -188,21 +188,18 @@ const Dashboard = () => {
         </div>
       </section>
 
-      {/* ERROR */}
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
           {error}
         </div>
       )}
 
-      {/* BALANCE */}
       <BalanceCard
         balance={balance}
         income={income}
         expense={expense}
       />
 
-      {/* SUMMARY */}
       <section className="grid gap-4 sm:grid-cols-2">
         <SummaryCard
           title={text.income}
@@ -219,13 +216,10 @@ const Dashboard = () => {
         />
       </section>
 
-      {/* CHART */}
       <FinanceChart data={chartData} />
 
-      {/* RECENT TRANSACTIONS */}
       <RecentTransactions transactions={transactions} />
 
-      {/* TRANSACTION COUNT */}
       <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
         <div className="rounded-xl bg-blue-50 p-3 text-blue-600">
           <ReceiptText size={22} />

@@ -8,8 +8,8 @@ import {
 
 import { useLanguage } from '../../context/LanguageContext'
 
-const formatCurrency = (value, currency = 'IDR') =>
-  new Intl.NumberFormat('id-ID', {
+const formatCurrency = (value, currency = 'IDR', locale = 'id-ID') =>
+  new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     maximumFractionDigits: 0,
@@ -37,6 +37,7 @@ const SummaryCard = ({
 }) => {
   const { language } = useLanguage()
   const isEnglish = language === 'EN'
+  const locale = isEnglish ? 'en-US' : 'id-ID'
 
   const currency =
     localStorage.getItem('aturuang-currency') || 'IDR'
@@ -75,7 +76,7 @@ const SummaryCard = ({
           </p>
 
           <h3 className="mt-3 break-words text-xl font-bold text-slate-800">
-            {formatCurrency(amount, currency)}
+            {formatCurrency(amount, currency, locale)}
           </h3>
 
           <p className="mt-2 text-xs text-slate-400">

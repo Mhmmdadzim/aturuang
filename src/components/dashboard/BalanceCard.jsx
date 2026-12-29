@@ -2,8 +2,8 @@
 import { Wallet, TrendingUp, TrendingDown } from 'lucide-react'
 import { useLanguage } from '../../context/LanguageContext'
 
-const formatCurrency = (value, currency = 'IDR') =>
-  new Intl.NumberFormat('id-ID', {
+const formatCurrency = (value, currency = 'IDR', locale = 'id-ID') =>
+  new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     maximumFractionDigits: 0,
@@ -16,8 +16,16 @@ const BalanceCard = ({
 }) => {
   const { language } = useLanguage()
   const isEnglish = language === 'EN'
+  const locale = isEnglish ? 'en-US' : 'id-ID'
 
-  const currency = localStorage.getItem('aturuang-currency') || 'IDR'
+  const currency =
+    localStorage.getItem('aturuang-currency') || 'IDR'
+
+  const text = {
+    balance: isEnglish ? 'Total Balance' : 'Total Saldo',
+    income: isEnglish ? 'Income' : 'Pemasukan',
+    expense: isEnglish ? 'Expenses' : 'Pengeluaran',
+  }
 
   return (
     <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-6 text-white shadow-xl shadow-blue-200">
@@ -28,11 +36,11 @@ const BalanceCard = ({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-blue-100">
-              {isEnglish ? 'Total Balance' : 'Total Saldo'}
+              {text.balance}
             </p>
 
             <p className="mt-3 text-3xl font-extrabold sm:text-4xl">
-              {formatCurrency(balance, currency)}
+              {formatCurrency(balance, currency, locale)}
             </p>
           </div>
 
@@ -49,11 +57,11 @@ const BalanceCard = ({
 
             <div>
               <p className="text-xs text-blue-100">
-                {isEnglish ? 'Income' : 'Pemasukan'}
+                {text.income}
               </p>
 
               <p className="mt-1 text-sm font-bold">
-                {formatCurrency(income, currency)}
+                {formatCurrency(income, currency, locale)}
               </p>
             </div>
           </div>
@@ -65,11 +73,11 @@ const BalanceCard = ({
 
             <div>
               <p className="text-xs text-blue-100">
-                {isEnglish ? 'Expenses' : 'Pengeluaran'}
+                {text.expense}
               </p>
 
               <p className="mt-1 text-sm font-bold">
-                {formatCurrency(expense, currency)}
+                {formatCurrency(expense, currency, locale)}
               </p>
             </div>
           </div>

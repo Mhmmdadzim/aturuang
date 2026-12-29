@@ -30,6 +30,8 @@ const RecentTransactions = ({ transactions = [] }) => {
     emptyDescription: isEnglish
       ? 'Transactions you add will appear here.'
       : 'Transaksi yang kamu tambahkan akan muncul di sini.',
+    income: isEnglish ? 'Income' : 'Pemasukan',
+    expense: isEnglish ? 'Expense' : 'Pengeluaran',
   }
 
   const formatCurrency = (value) =>
@@ -129,6 +131,12 @@ const RecentTransactions = ({ transactions = [] }) => {
 
                     <p className="mt-1 text-xs text-slate-400">
                       {formatDate(transaction.transaction_date)}
+                    </p>
+
+                    <p className={`mt-1 text-[11px] font-medium ${
+                      isIncome ? 'text-green-600' : 'text-red-600'
+                    }`}>
+                      {isIncome ? text.income : text.expense}
                     </p>
                   </div>
                 </div>

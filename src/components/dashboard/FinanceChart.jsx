@@ -40,6 +40,30 @@ const FinanceChart = ({ data = [] }) => {
       maximumFractionDigits: 0,
     }).format(Number(value) || 0)
 
+  const formatAxis = (value) => {
+    const number = Number(value) || 0
+
+    if (number >= 1000000000) {
+      return `${(number / 1000000000).toLocaleString(locale, {
+        maximumFractionDigits: 1,
+      })}B`
+    }
+
+    if (number >= 1000000) {
+      return `${(number / 1000000).toLocaleString(locale, {
+        maximumFractionDigits: 1,
+      })}M`
+    }
+
+    if (number >= 1000) {
+      return `${(number / 1000).toLocaleString(locale, {
+        maximumFractionDigits: 1,
+      })}K`
+    }
+
+    return number.toLocaleString(locale)
+  }
+
   const CustomTooltip = ({ active, payload, label }) => {
     if (!active || !payload?.length) return null
 
@@ -118,13 +142,7 @@ const FinanceChart = ({ data = [] }) => {
               />
 
               <YAxis
-                tickFormatter={(value) =>
-                  value >= 1000000
-                    ? `${(value / 1000000).toFixed(0)}M`
-                    : value >= 1000
-                      ? `${(value / 1000).toFixed(0)}K`
-                      : value
-                }
+                tickFormatter={formatAxis}
                 tick={{ fontSize: 11, fill: '#94A3B8' }}
                 axisLine={false}
                 tickLine={false}
