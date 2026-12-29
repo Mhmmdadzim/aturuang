@@ -36,18 +36,15 @@ const initialForm = {
   target_date: '',
 }
 
-const getCurrency = () => {
-  return localStorage.getItem('aturuang-currency') || 'IDR'
-}
+const getCurrency = () =>
+  localStorage.getItem('aturuang-currency') || 'IDR'
 
 const formatMoney = (value, language = 'ID') => {
-  const currency = getCurrency()
-
   return new Intl.NumberFormat(
     language === 'EN' ? 'en-US' : 'id-ID',
     {
       style: 'currency',
-      currency,
+      currency: getCurrency(),
       maximumFractionDigits: 0,
     }
   ).format(Number(value) || 0)
@@ -66,8 +63,6 @@ const formatDate = (value, language = 'ID') => {
   )
 }
 
-// Menghitung jumlah bulan sampai tanggal target.
-// Jika tanggal masih dalam bulan berjalan, dihitung minimal 1 bulan.
 const getRemainingMonths = (targetDate) => {
   if (!targetDate) return null
 
@@ -94,22 +89,177 @@ const getMonthlyRecommendation = (goal) => {
   const target = Number(goal.target_amount || 0)
   const saved = Number(goal.current_amount || 0)
 
-  if (!goal.target_date || target <= saved) {
-    return null
-  }
+  if (!goal.target_date || target <= saved) return null
 
   const months = getRemainingMonths(goal.target_date)
 
-  if (months === null || months === 0) {
-    return null
-  }
-
-  const remaining = target - saved
+  if (!months) return null
 
   return {
     months,
-    amount: Math.ceil(remaining / months),
+    amount: Math.ceil((target - saved) / months),
   }
+}
+
+// KALKULATOR TARGET TABUNGAN
+const SavingsCalculator = ({ isEnglish, money }) => {
+  const [target, setTarget] = useState('400000000')
+  const [saved, setSaved] = useState('100000')
+  const [months, setMonths] = useState(12)
+
+  const targetAmount = Math.max(0, Number(target) || 0)
+  const savedAmount = Math.max(0, Number(saved) || 0)
+
+  const remaining = Math.max(0, targetAmount - savedAmount)
+
+  const monthly = remaining > 0
+    ? Math.ceil(remaining / months)
+    : 0
+
+  const achieved = targetAmount > 0 && savedAmount >= targetAmount
+
+  const text = {
+    title: isEnglish
+      ? 'Savings Goal Calculator'
+      : 'Kalkulator Target Tabungan',
+    subtitle: isEnglish
+      ? 'Calculate how much you need to save every month.'
+      : 'Hitung berapa banyak uang yang perlu kamu tabung setiap bulan.',
+    target: isEnglish ? 'Target Amount' : 'Target Dana',
+    saved: isEnglish ? 'Already Saved' : 'Sudah Terkumpul',
+    duration: isEnglish ? 'Available Time' : 'Waktu Tersedia',
+    remaining: isEnglish ? 'Remaining Target' : 'Sisa Target',
+    recommendation: isEnglish
+      ? 'Recommended Monthly Savings'
+      : 'Rekomendasi Tabungan Per Bulan',
+    note: isEnglish
+      ? 'Amount rounded up to reach your target.'
+      : 'Nominal dibulatkan ke atas agar target tercapai.',
+    achieved: isEnglish ? 'Goal Achieved!' : 'Target Tercapai!',
+    months: isEnglish ? 'months' : 'bulan',
+    example: isEnglish ? 'Example' : 'Contoh',
+  }
+
+  return (
+    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-6 flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+          <Calculator size={22} />
+        </div>
+
+        <div>
+          <h2 className="font-bold text-slate-800">
+            {text.title}
+          </h2>
+
+          <p className="mt-1 text-xs text-slate-500">
+            {text.subtitle}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <div>
+          <label className="mb-2 block text-sm font-semibold text-slate-700">
+            {text.target} ({getCurrency()})
+          </label>
+
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            placeholder={`${text.example}: 400000000`}
+            className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-semibold text-slate-700">
+            {text.saved} ({getCurrency()})
+          </label>
+
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={saved}
+            onChange={(e) => setSaved(e.target.value)}
+            placeholder={`${text.example}: 100000`}
+            className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          />
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <label className="mb-3 block text-sm font-semibold text-slate-700">
+          <CalendarDays size={16} className="mr-2 inline text-blue-600" />
+          {text.duration}
+        </label>
+
+        <div className="grid grid-cols-4 gap-2">
+          {[12, 24, 36, 60].map((duration) => (
+            <button
+              key={duration}
+              type="button"
+              onClick={() => setMonths(duration)}
+              className={`rounded-xl border px-2 py-3 text-sm font-semibold transition ${
+                months === duration
+                  ? 'border-blue-600 bg-blue-600 text-white shadow-md'
+                  : 'border-slate-200 text-slate-600 hover:border-blue-300 hover:bg-blue-50'
+              }`}
+            >
+              {duration}
+              <span className="mt-1 block text-[10px] font-normal">
+                {text.months}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-blue-100 bg-blue-50/70 p-5">
+        <p className="text-xs font-medium text-slate-500">
+          {text.remaining}
+        </p>
+
+        <h3 className="mt-1 break-words text-2xl font-bold text-slate-900">
+          {money(remaining)}
+        </h3>
+
+        <div className="mt-4 grid gap-4 border-t border-blue-100 pt-4 sm:grid-cols-2">
+          <div>
+            <p className="text-xs text-slate-500">{text.saved}</p>
+            <p className="mt-1 font-bold text-slate-800">
+              {money(savedAmount)}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs text-slate-500">{text.duration}</p>
+            <p className="mt-1 font-bold text-slate-800">
+              {months} {text.months}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 rounded-xl bg-white p-4 shadow-sm">
+          <p className="text-sm font-semibold text-blue-700">
+            {text.recommendation}
+          </p>
+
+          <h3 className="mt-2 break-words text-2xl font-extrabold text-blue-700 sm:text-3xl">
+            {money(monthly)}
+          </h3>
+
+          <p className="mt-2 text-xs text-slate-500">
+            {achieved ? text.achieved : text.note}
+          </p>
+        </div>
+      </div>
+    </section>
+  )
 }
 
 const SavingsGoals = () => {
@@ -133,11 +283,11 @@ const SavingsGoals = () => {
   const [form, setForm] = useState(initialForm)
   const [contributionAmount, setContributionAmount] = useState('')
 
-  const currency = getCurrency()
+  const money = (value) =>
+    formatMoney(value, isEnglish ? 'EN' : 'ID')
 
-  const money = (value) => formatMoney(value, isEnglish ? 'EN' : 'ID')
-
-  const date = (value) => formatDate(value, isEnglish ? 'EN' : 'ID')
+  const date = (value) =>
+    formatDate(value, isEnglish ? 'EN' : 'ID')
 
   const text = {
     title: isEnglish ? 'Savings Goals' : 'Target Tabungan',
@@ -273,7 +423,6 @@ const SavingsGoals = () => {
     errorDelete: isEnglish
       ? 'Failed to delete savings goal.'
       : 'Gagal menghapus target tabungan.',
-    noData: isEnglish ? 'No data' : 'Tidak ada data',
     totalContribution: isEnglish
       ? 'Total Contributions'
       : 'Total Setoran',
@@ -607,7 +756,9 @@ const SavingsGoals = () => {
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <p className="text-sm text-slate-500">{text.loading}</p>
+        <p className="text-sm text-slate-500">
+          {text.loading}
+        </p>
       </div>
     )
   }
@@ -647,6 +798,12 @@ const SavingsGoals = () => {
           {success}
         </div>
       )}
+
+      {/* KALKULATOR TARGET TABUNGAN */}
+      <SavingsCalculator
+        isEnglish={isEnglish}
+        money={money}
+      />
 
       {/* SUMMARY */}
       <section className="grid gap-4 md:grid-cols-3">
@@ -846,6 +1003,7 @@ const SavingsGoals = () => {
 
               const achieved = saved >= target
               const recommendation = getMonthlyRecommendation(goal)
+
               const monthsRemaining = goal.target_date
                 ? getRemainingMonths(goal.target_date)
                 : null
@@ -925,7 +1083,7 @@ const SavingsGoals = () => {
                     />
                   </div>
 
-                  {/* REMAINING AMOUNT */}
+                  {/* REMAINING */}
                   <div className="mt-4 flex justify-between gap-3 text-xs">
                     <span className="text-slate-400">
                       {text.target}: {money(target)}
@@ -936,7 +1094,7 @@ const SavingsGoals = () => {
                     </span>
                   </div>
 
-                  {/* ACHIEVED STATUS */}
+                  {/* ACHIEVED */}
                   {achieved ? (
                     <div className="mt-5 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
                       <CheckCircle2
@@ -990,7 +1148,6 @@ const SavingsGoals = () => {
                         </div>
                       )}
 
-                      {/* ADD SAVINGS BUTTON */}
                       <button
                         onClick={() => openContributionModal(goal)}
                         className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-600 transition hover:bg-blue-100"
@@ -1102,7 +1259,7 @@ const SavingsGoals = () => {
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  {text.targetAmount} ({currency})
+                  {text.targetAmount} ({getCurrency()})
                 </label>
 
                 <input
@@ -1124,7 +1281,7 @@ const SavingsGoals = () => {
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  {text.currentAmount} ({currency})
+                  {text.currentAmount} ({getCurrency()})
                 </label>
 
                 <input
@@ -1247,7 +1404,7 @@ const SavingsGoals = () => {
             >
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  {text.additionalAmount} ({currency})
+                  {text.additionalAmount} ({getCurrency()})
                 </label>
 
                 <input
@@ -1290,7 +1447,6 @@ const SavingsGoals = () => {
   )
 }
 
-// SUMMARY CARD
 const SummaryCard = ({ title, amount, icon: Icon, color }) => {
   const colors = {
     blue: 'bg-blue-50 text-blue-600',
